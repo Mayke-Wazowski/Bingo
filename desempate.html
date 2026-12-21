@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bingo 75 — Desempate / Pedra Maior</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0b061d;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .floating-controls {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0.48;
+      transition: opacity 0.25s ease;
+    }
+    .floating-controls:hover,
+    .floating-controls.destaque { opacity: 0.98; }
+    .ctrl-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #f59e0b;
+    }
+    .ctrl-dot.firebase { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .ctrl-dot.error { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .btn-discreto {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      font-family: inherit;
+    }
+    .btn-discreto:hover { background: rgba(30,41,59,0.98); color: #fff; }
+    .btn-discreto.audio-alerta { border-color: rgba(251,191,36,0.75); color: #fde68a; }
+
+    .idle-box {
+      text-align: center;
+      background: rgba(30, 27, 75, 0.65);
+      border: 2px dashed rgba(251,191,36,0.45);
+      border-radius: 26px;
+      padding: 5vh 4vw;
+      max-width: 720px;
+      margin: auto;
+    }
+    .idle-box .ico { font-size: clamp(3rem, 9vh, 5.5rem); margin-bottom: 1.5vh; }
+    .idle-box p { font-size: clamp(1rem, 2.5vh, 1.65rem); color: #cbd5e1; line-height: 1.5; }
+
+    
+    /* Visual festivo de alto contraste para o Desempate */
+    .des-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2.2vh 3vw 3vh;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(251, 191, 36, 0.25), transparent 48%),
+        radial-gradient(circle at 12% 85%, rgba(168, 85, 247, 0.26), transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(239, 68, 68, 0.20), transparent 45%),
+        linear-gradient(160deg, #0b061d 0%, #140b2e 50%, #070412 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .des-header {
+      text-align: center;
+      z-index: 2;
+    }
+    .des-kicker {
+      display: inline-block;
+      padding: 0.45vh 1.6vw;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(251,191,36,0.22), rgba(217,119,6,0.32));
+      border: 1px solid rgba(251,191,36,0.6);
+      color: #fde68a;
+      font-weight: 900;
+      font-size: clamp(0.85rem, 1.8vh, 1.25rem);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 1vh;
+    }
+    .des-title {
+      font-size: clamp(1.8rem, 4.4vh, 3.6rem);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      background: linear-gradient(180deg, #ffffff 0%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 16px rgba(251,191,36,0.28));
+    }
+    .des-subtitle {
+      margin-top: 0.6vh;
+      font-size: clamp(1rem, 2.3vh, 1.65rem);
+      font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.02em;
+    }
+    .des-subtitle.espera {
+      animation: softPulse 1.8s ease-in-out infinite;
+      color: #fde68a;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.62; }
+    }
+
+    .des-cards-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 1500px;
+      display: grid;
+      gap: clamp(12px, 2vw, 28px);
+      align-content: center;
+      justify-content: center;
+      z-index: 2;
+      padding: 1.5vh 0;
+    }
+    .des-card {
+      background: linear-gradient(160deg, rgba(30,27,75,0.88), rgba(15,23,42,0.92));
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius: 26px;
+      padding: clamp(14px, 2.4vh, 28px) clamp(12px, 1.6vw, 24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 1.8vh, 20px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.52);
+      position: relative;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease;
+    }
+    .des-card.perdedor {
+      opacity: 0.42;
+      transform: scale(0.95);
+    }
+    .des-card.vencedor {
+      background: linear-gradient(160deg, rgba(146,64,14,0.72), rgba(120,53,15,0.92) 55%, rgba(69,26,3,0.95));
+      border: 4px solid #fde047;
+      transform: scale(1.06);
+      z-index: 5;
+      box-shadow:
+        0 0 0 6px rgba(250,204,21,0.22),
+        0 0 60px rgba(251,191,36,0.58),
+        0 25px 60px rgba(0,0,0,0.65);
+      animation: winnerGlow 1.5s ease-in-out infinite alternate;
+    }
+    @keyframes winnerGlow {
+      from { box-shadow: 0 0 0 4px rgba(250,204,21,0.22), 0 0 45px rgba(251,191,36,0.5), 0 25px 60px rgba(0,0,0,0.65); }
+      to { box-shadow: 0 0 0 10px rgba(250,204,21,0.34), 0 0 85px rgba(253,224,71,0.8), 0 25px 60px rgba(0,0,0,0.65); }
+    }
+    .des-trophy-badge {
+      display: none;
+      position: absolute;
+      top: -18px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fef08a, #f59e0b);
+      color: #451a03;
+      font-weight: 900;
+      font-size: clamp(0.8rem, 1.8vh, 1.15rem);
+      letter-spacing: 0.08em;
+      box-shadow: 0 8px 24px rgba(245,158,11,0.6);
+      white-space: nowrap;
+    }
+    .des-card.vencedor .des-trophy-badge { display: inline-flex; align-items: center; gap: 6px; }
+
+    .des-nome {
+      font-size: clamp(1.15rem, 2.9vh, 2.4rem);
+      font-weight: 900;
+      color: #ffffff;
+      text-align: center;
+      line-height: 1.15;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .des-card.vencedor .des-nome { color: #fef9c3; }
+
+    .des-pedra {
+      width: clamp(92px, 16vh, 168px);
+      height: clamp(92px, 16vh, 168px);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 28%, #475569 0%, #1e293b 68%, #0f172a 100%);
+      border: 4px solid rgba(255,255,255,0.2);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.55), inset 0 4px 10px rgba(255,255,255,0.28);
+      color: #fff;
+      transition: transform 0.35s ease;
+    }
+    .des-pedra .pl {
+      font-size: clamp(1rem, 2.2vh, 1.65rem);
+      font-weight: 900;
+      line-height: 1;
+      opacity: 0.92;
+    }
+    .des-pedra .pn {
+      font-size: clamp(2.4rem, 6.2vh, 4.6rem);
+      font-weight: 900;
+      line-height: 0.95;
+      text-shadow: 0 4px 14px rgba(0,0,0,0.5);
+    }
+    .des-card.revelando .des-pedra {
+      animation: flipReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes flipReveal {
+      0% { transform: scale(0.3) rotate(-18deg); opacity: 0; }
+      65% { transform: scale(1.14) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    .des-card.vencedor .des-pedra {
+      background: radial-gradient(circle at 30% 26%, #fef9c3 0%, #facc15 38%, #ca8a04 82%, #713f12 100%);
+      color: #422006;
+      border-color: #ffffff;
+      box-shadow: 0 0 38px rgba(253,224,71,0.75), inset 0 4px 12px rgba(255,255,255,0.7);
+    }
+    .des-card.vencedor .des-pedra .pn { text-shadow: none; }
+
+    /* Overlay da Contagem Regressiva Gigante */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 2, 16, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .countdown-overlay.visivel { display: flex; }
+    .countdown-ring {
+      width: clamp(220px, 44vh, 380px);
+      height: clamp(220px, 44vh, 380px);
+      border-radius: 50%;
+      border: 10px solid rgba(251,191,36,0.3);
+      border-top-color: #fde047;
+      border-right-color: #f59e0b;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      box-shadow: 0 0 90px rgba(245,158,11,0.45), inset 0 0 50px rgba(245,158,11,0.22);
+      animation: spinSlow 1.2s linear infinite;
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .countdown-num {
+      position: absolute;
+      font-size: clamp(7rem, 26vh, 17rem);
+      font-weight: 900;
+      line-height: 1;
+      background: linear-gradient(180deg, #ffffff 0%, #fde047 60%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 10px 30px rgba(245,158,11,0.7));
+    }
+    .countdown-num.pop {
+      animation: countPop 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes countPop {
+      0% { transform: scale(1.55); opacity: 0.25; }
+      30% { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .countdown-label {
+      margin-top: 3vh;
+      font-size: clamp(1.1rem, 2.8vh, 2rem);
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fde68a;
+      text-shadow: 0 2px 14px rgba(0,0,0,0.65);
+    }
+
+    .confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="floating-controls" id="floatingControls">
+    <div class="ctrl-dot" id="connDot" title="Status de conexão"></div>
+    <button class="btn-discreto" id="btnSom">🔊 Som</button>
+    <button class="btn-discreto" id="btnTelaCheia">⛶ Tela Cheia</button>
+  </div>
+
+  <div class="des-stage">
+    <div class="des-header">
+      <div class="des-kicker">⚡ Desempate Oficial • Pedra Maior ⚡</div>
+      <div class="des-title">QUEM TIRA A MAIOR PEDRA?</div>
+      <div class="des-subtitle espera" id="desSubtitle">Aguardando início do desempate...</div>
+    </div>
+
+    <div class="des-cards-wrap" id="desCardsWrap"></div>
+
+    <div class="countdown-overlay" id="countdownOverlay">
+      <div class="countdown-ring"></div>
+      <div class="countdown-num" id="countdownNum">5</div>
+      <div class="countdown-label">Preparem-se!</div>
+    </div>
+  </div>
+
+  <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="config.js"></script>
+  <script>
+    
+  /* ---- Utilidades B-I-N-G-O ---- */
+  function getLetraInfo(n) {
+    if (n >= 1 && n <= 15) return { letra: 'B', cor: '#3b82f6', brilho: 'rgba(59,130,246,0.55)', grad: 'radial-gradient(circle at 30% 28%, #93c5fd 0%, #2563eb 52%, #1e3a8a 100%)', cls: 'b' };
+    if (n >= 16 && n <= 30) return { letra: 'I', cor: '#ef4444', brilho: 'rgba(239,68,68,0.55)', grad: 'radial-gradient(circle at 30% 28%, #fca5a5 0%, #dc2626 52%, #7f1d1d 100%)', cls: 'i' };
+    if (n >= 31 && n <= 45) return { letra: 'N', cor: '#f59e0b', brilho: 'rgba(245,158,11,0.55)', grad: 'radial-gradient(circle at 30% 28%, #fde68a 0%, #d97706 52%, #78350f 100%)', cls: 'n' };
+    if (n >= 46 && n <= 60) return { letra: 'G', cor: '#10b981', brilho: 'rgba(16,185,129,0.55)', grad: 'radial-gradient(circle at 30% 28%, #6ee7b7 0%, #059669 52%, #064e3b 100%)', cls: 'g' };
+    if (n >= 61 && n <= 75) return { letra: 'O', cor: '#8b5cf6', brilho: 'rgba(139,92,246,0.55)', grad: 'radial-gradient(circle at 30% 28%, #ddd6fe 0%, #7c3aed 52%, #4c1d95 100%)', cls: 'o' };
+    return { letra: '-', cor: '#64748b', brilho: 'rgba(100,116,139,0.3)', grad: 'radial-gradient(circle at 30% 28%, #475569 0%, #1e293b 65%, #0f172a 100%)', cls: 'none' };
+  }
+
+  function formatarBola(n) {
+    if (!n) return '--';
+    return getLetraInfo(n).letra + '-' + String(n).padStart(2, '0');
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* ---- Camada de Sincronização (Firebase ou Modo Teste Local) ---- */
+  function criarBingoSync(onEstadoChange, onDesempateChange, onStatusChange) {
+    var cfg = window.FIREBASE_CONFIG || {};
+    var pathRoot = window.BINGO_DB_PATH || 'bingo_evento';
+    var LOCAL_ESTADO_KEY = 'bingo_local_estado_v1';
+    var LOCAL_DESEMPATE_KEY = 'bingo_local_desempate_v1';
+
+    var apiKeyValida = typeof cfg.apiKey === 'string'
+      && cfg.apiKey.trim().length > 10
+      && cfg.apiKey.indexOf('COLE_') === -1
+      && cfg.apiKey.indexOf('SUA_') === -1;
+
+    var dbUrlValida = typeof cfg.databaseURL === 'string'
+      && cfg.databaseURL.indexOf('https://') === 0
+      && cfg.databaseURL.indexOf('SEU_PROJETO') === -1
+      && cfg.databaseURL.indexOf('COLE_') === -1;
+
+    var usarFirebase = apiKeyValida && dbUrlValida && typeof firebase !== 'undefined';
+
+    var defaultEstado = { bolaAtual: null, sorteadas: [], atualizadoEm: 0, eventoId: 0 };
+    var defaultDesempate = { ativo: false, status: 'idle', participantes: [], contagemSegundos: 5, rodadaId: 0, vencedorIndex: -1, iniciadoEm: 0 };
+
+    if (usarFirebase) {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        var db = firebase.database();
+        var refEstado = db.ref(pathRoot + '/estado');
+        var refDesempate = db.ref(pathRoot + '/desempate');
+        var refConn = db.ref('.info/connected');
+
+        refConn.on('value', function (snap) {
+          if (snap.val() === true) {
+            onStatusChange('firebase', 'Online • Firebase');
+          } else {
+            onStatusChange('warn', 'Reconectando Firebase...');
+          }
+        }, function () {
+          onStatusChange('error', 'Erro de permissão no Firebase');
+        });
+
+        refEstado.on('value', function (snap) {
+          var v = snap.val();
+          if (!v) {
+            onEstadoChange(Object.assign({}, defaultEstado));
+          } else {
+            onEstadoChange({
+              bolaAtual: v.bolaAtual != null ? Number(v.bolaAtual) : null,
+              sorteadas: Array.isArray(v.sorteadas) ? v.sorteadas.map(Number) : Object.values(v.sorteadas || {}).map(Number),
+              atualizadoEm: Number(v.atualizadoEm || 0),
+              eventoId: Number(v.eventoId || 0)
+            });
+          }
+        }, function (err) {
+          console.error('Erro ao ler estado:', err);
+          onStatusChange('error', 'Erro de leitura no Firebase');
+        });
+
+        refDesempate.on('value', function (snap) {
+          var v = snap.val();
+          if (!v) {
+            onDesempateChange(Object.assign({}, defaultDesempate));
+          } else {
+            var lista = [];
+            if (Array.isArray(v.participantes)) {
+              lista = v.participantes;
+            } else if (v.participantes && typeof v.participantes === 'object') {
+              lista = Object.keys(v.participantes).sort(function(a,b){return Number(a)-Number(b);}).map(function(k){return v.participantes[k];});
+            }
+            onDesempateChange({
+              ativo: Boolean(v.ativo),
+              status: v.status || 'idle',
+              participantes: lista,
+              contagemSegundos: Number(v.contagemSegundos || 5),
+              rodadaId: Number(v.rodadaId || 0),
+              vencedorIndex: v.vencedorIndex != null ? Number(v.vencedorIndex) : -1,
+              iniciadoEm: Number(v.iniciadoEm || 0)
+            });
+          }
+        });
+
+        return {
+          modo: 'firebase',
+          salvarEstado: function (obj) {
+            return refEstado.set(obj).catch(function (err) {
+              console.error('Falha ao gravar estado:', err);
+              onStatusChange('error', 'Erro ao gravar (verifique Regras)');
+              throw err;
+            });
+          },
+          salvarDesempate: function (obj) {
+            return refDesempate.set(obj).catch(function (err) {
+              console.error('Falha ao gravar desempate:', err);
+              onStatusChange('error', 'Erro ao gravar desempate');
+              throw err;
+            });
+          },
+          atualizarDesempate: function (partial) {
+            return refDesempate.update(partial).catch(function (err) {
+              console.error('Falha ao atualizar desempate:', err);
+            });
+          },
+          reiniciarTudo: function () {
+            var payload = {};
+            payload[pathRoot + '/estado'] = Object.assign({}, defaultEstado, { atualizadoEm: Date.now(), eventoId: Date.now() });
+            payload[pathRoot + '/desempate'] = Object.assign({}, defaultDesempate);
+            return db.ref().update(payload);
+          }
+        };
+      } catch (e) {
+        console.error('Erro inicializando Firebase, caindo para Modo Local:', e);
+        usarFirebase = false;
+      }
+    }
+
+    // ---- Fallback: Modo Teste Local (BroadcastChannel + localStorage + polling) ----
+    onStatusChange('local', 'Modo Teste Local');
+    var canal = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('bingo_local_bus_v1') : null;
+    var ultimoEstadoJson = '';
+    var ultimoDesempateJson = '';
+
+    function lerJson(chave, fallback) {
+      try {
+        var raw = localStorage.getItem(chave);
+        return raw ? JSON.parse(raw) : Object.assign({}, fallback);
+      } catch (e) {
+        return Object.assign({}, fallback);
+      }
+    }
+
+    function emitirSeMudou(forcar) {
+      var eObj = lerJson(LOCAL_ESTADO_KEY, defaultEstado);
+      var dObj = lerJson(LOCAL_DESEMPATE_KEY, defaultDesempate);
+      var ej = JSON.stringify(eObj);
+      var dj = JSON.stringify(dObj);
+      if (forcar || ej !== ultimoEstadoJson) {
+        ultimoEstadoJson = ej;
+        onEstadoChange({
+          bolaAtual: eObj.bolaAtual != null ? Number(eObj.bolaAtual) : null,
+          sorteadas: Array.isArray(eObj.sorteadas) ? eObj.sorteadas.map(Number) : [],
+          atualizadoEm: Number(eObj.atualizadoEm || 0),
+          eventoId: Number(eObj.eventoId || 0)
+        });
+      }
+      if (forcar || dj !== ultimoDesempateJson) {
+        ultimoDesempateJson = dj;
+        onDesempateChange({
+          ativo: Boolean(dObj.ativo),
+          status: dObj.status || 'idle',
+          participantes: Array.isArray(dObj.participantes) ? dObj.participantes : [],
+          contagemSegundos: Number(dObj.contagemSegundos || 5),
+          rodadaId: Number(dObj.rodadaId || 0),
+          vencedorIndex: dObj.vencedorIndex != null ? Number(dObj.vencedorIndex) : -1,
+          iniciadoEm: Number(dObj.iniciadoEm || 0)
+        });
+      }
+    }
+
+    function notificar() {
+      emitirSeMudou(false);
+      if (canal) {
+        try { canal.postMessage({ t: Date.now() }); } catch (e) {}
+      }
+    }
+
+    if (canal) {
+      canal.onmessage = function () { emitirSeMudou(false); };
+    }
+    window.addEventListener('storage', function (ev) {
+      if (ev.key === LOCAL_ESTADO_KEY || ev.key === LOCAL_DESEMPATE_KEY) {
+        emitirSeMudou(false);
+      }
+    });
+    // Polling leve apenas no modo local (garante funcionamento até em file://)
+    setInterval(function () { emitirSeMudou(false); }, 600);
+    setTimeout(function () { emitirSeMudou(true); }, 0);
+
+    return {
+      modo: 'local',
+      salvarEstado: function (obj) {
+        localStorage.setItem(LOCAL_ESTADO_KEY, JSON.stringify(obj));
+        notificar();
+        return Promise.resolve();
+      },
+      salvarDesempate: function (obj) {
+        localStorage.setItem(LOCAL_DESEMPATE_KEY, JSON.stringify(obj));
+        notificar();
+        return Promise.resolve();
+      },
+      atualizarDesempate: function (partial) {
+        var atual = lerJson(LOCAL_DESEMPATE_KEY, defaultDesempate);
+        localStorage.setItem(LOCAL_DESEMPATE_KEY, JSON.stringify(Object.assign(atual, partial)));
+        notificar();
+        return Promise.resolve();
+      },
+      reiniciarTudo: function () {
+        var novoEstado = Object.assign({}, defaultEstado, { atualizadoEm: Date.now(), eventoId: Date.now() });
+        localStorage.setItem(LOCAL_ESTADO_KEY, JSON.stringify(novoEstado));
+        localStorage.setItem(LOCAL_DESEMPATE_KEY, JSON.stringify(Object.assign({}, defaultDesempate)));
+        notificar();
+        return Promise.resolve();
+      }
+    };
+  }
+
+  /* ---- Motor de Áudio Web Audio API (sem MP3 externos) ---- */
+  function criarAudioEngine(storageKey) {
+    var ctx = null;
+    var mudo = false;
+    try { mudo = localStorage.getItem(storageKey || 'bingo_mudo') === '1'; } catch (e) {}
+
+    function garantirCtx() {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') {
+        try { ctx.resume(); } catch (e) {}
+      }
+      return ctx;
+    }
+
+    function desbloquear() { garantirCtx(); }
+    window.addEventListener('pointerdown', desbloquear, { passive: true });
+    window.addEventListener('keydown', desbloquear, { passive: true });
+
+    function tick(freq, dur, vol) {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var osc = c.createOscillator();
+      var g = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq || 780, now);
+      osc.frequency.exponentialRampToValueAtTime((freq || 780) * 0.45, now + (dur || 0.045));
+      g.gain.setValueAtTime(vol || 0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.045));
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + (dur || 0.05));
+    }
+
+    function sinoBola() {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var notas = [523.25, 659.25, 783.99, 1046.5];
+      notas.forEach(function (f, idx) {
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.065);
+        g.gain.setValueAtTime(0.001, now + idx * 0.065);
+        g.gain.linearRampToValueAtTime(0.16, now + idx * 0.065 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.45);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now + idx * 0.065);
+        osc.stop(now + idx * 0.065 + 0.5);
+      });
+    }
+
+    function alertaTrava() {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      [240, 190].forEach(function (f, i) {
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(f, now + i * 0.13);
+        g.gain.setValueAtTime(0.09, now + i * 0.13);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.11);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now + i * 0.13);
+        osc.stop(now + i * 0.13 + 0.12);
+      });
+    }
+
+    function pulsoContagem(segundo) {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var base = 220 + (5 - segundo) * 55;
+      var osc = c.createOscillator();
+      var g = c.createGain();
+      osc.type = 'sawtooth';
+      var filter = c.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900 + (5 - segundo) * 300, now);
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.65, now + 0.25);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.34);
+    }
+
+    function fanfarraVencedor() {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var seq = [
+        { f: 523.25, t: 0.00, d: 0.20 },
+        { f: 659.25, t: 0.13, d: 0.20 },
+        { f: 783.99, t: 0.26, d: 0.20 },
+        { f: 1046.5, t: 0.40, d: 0.75 },
+        { f: 783.99, t: 0.40, d: 0.75 },
+        { f: 659.25, t: 0.40, d: 0.75 }
+      ];
+      seq.forEach(function (n) {
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        g.gain.setValueAtTime(0.001, now + n.t);
+        g.gain.linearRampToValueAtTime(0.16, now + n.t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.05);
+      });
+    }
+
+    return {
+      isMudo: function () { return mudo; },
+      isBloqueadoPeloNavegador: function () { return !mudo && (!ctx || ctx.state === 'suspended'); },
+      alternarMudo: function () {
+        mudo = !mudo;
+        try { localStorage.setItem(storageKey || 'bingo_mudo', mudo ? '1' : '0'); } catch (e) {}
+        if (!mudo) { garantirCtx(); tick(880, 0.05, 0.1); }
+        return mudo;
+      },
+      desbloquear: desbloquear,
+      tick: tick,
+      sinoBola: sinoBola,
+      alertaTrava: alertaTrava,
+      pulsoContagem: pulsoContagem,
+      fanfarraVencedor: fanfarraVencedor
+    };
+  }
+
+  /* ---- Tela Cheia ---- */
+  function toggleTelaCheia() {
+    var doc = document;
+    var el = doc.documentElement;
+    var isFs = doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement;
+    if (!isFs) {
+      var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (fn) { try { fn.call(el); } catch (e) {} }
+    } else {
+      var exitFn = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+      if (exitFn) { try { exitFn.call(doc); } catch (e) {} }
+    }
+  }
+
+  /* ---- Confete leve em Canvas ---- */
+  function dispararConfetes(canvasEl) {
+    if (!canvasEl) return;
+    var ctx = canvasEl.getContext('2d');
+    var w = canvasEl.width = window.innerWidth;
+    var h = canvasEl.height = window.innerHeight;
+    var cores = ['#fbbf24', '#f59e0b', '#fef08a', '#3b82f6', '#ef4444', '#10b981', '#a855f7', '#ffffff'];
+    var pecas = [];
+    for (var i = 0; i < 160; i++) {
+      pecas.push({
+        x: Math.random() * w,
+        y: -20 - Math.random() * h * 0.45,
+        vx: (Math.random() - 0.5) * 6,
+        vy: 3.5 + Math.random() * 5.5,
+        size: 6 + Math.random() * 8,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12,
+        cor: cores[Math.floor(Math.random() * cores.length)]
+      });
+    }
+    var inicio = Date.now();
+    function frame() {
+      var passado = Date.now() - inicio;
+      ctx.clearRect(0, 0, w, h);
+      var ativos = 0;
+      for (var i = 0; i < pecas.length; i++) {
+        var p = pecas[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.rot += p.vrot;
+        if (p.y < h + 40) ativos++;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.cor;
+        ctx.globalAlpha = Math.max(0, 1 - Math.max(0, passado - 3500) / 2200);
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+        ctx.restore();
+      }
+      if (ativos > 0 && passado < 5800) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+
+    (function () {
+      var audio = criarAudioEngine('bingo_desempate_mudo');
+      var connDot = document.getElementById('connDot');
+      var btnSom = document.getElementById('btnSom');
+      var btnTelaCheia = document.getElementById('btnTelaCheia');
+      var floatingControls = document.getElementById('floatingControls');
+      var desSubtitle = document.getElementById('desSubtitle');
+      var desCardsWrap = document.getElementById('desCardsWrap');
+      var countdownOverlay = document.getElementById('countdownOverlay');
+      var countdownNum = document.getElementById('countdownNum');
+      var confettiCanvas = document.getElementById('confettiCanvas');
+
+      var firstLoad = true;
+      var rodadaAnimadaId = 0;
+      var timerCountdown = null;
+      var timerShuffleCards = null;
+      var reveladoLocal = false;
+
+      function atualizarSomUI() {
+        if (audio.isMudo()) {
+          btnSom.textContent = '🔇 Mudo';
+          btnSom.classList.remove('audio-alerta');
+          floatingControls.classList.remove('destaque');
+        } else if (audio.isBloqueadoPeloNavegador()) {
+          btnSom.textContent = '🔊 Ativar Som';
+          btnSom.classList.add('audio-alerta');
+          floatingControls.classList.add('destaque');
+        } else {
+          btnSom.textContent = '🔊 Som';
+          btnSom.classList.remove('audio-alerta');
+          floatingControls.classList.remove('destaque');
+        }
+      }
+      atualizarSomUI();
+      window.addEventListener('pointerdown', function () { setTimeout(atualizarSomUI, 80); }, { passive: true });
+      btnSom.addEventListener('click', function () {
+        if (audio.isBloqueadoPeloNavegador()) {
+          audio.desbloquear();
+          audio.tick(760, 0.05, 0.1);
+        } else {
+          audio.alternarMudo();
+        }
+        atualizarSomUI();
+      });
+      btnTelaCheia.addEventListener('click', toggleTelaCheia);
+
+      function limparTimers() {
+        if (timerCountdown) { clearInterval(timerCountdown); timerCountdown = null; }
+        if (timerShuffleCards) { clearInterval(timerShuffleCards); timerShuffleCards = null; }
+      }
+
+      function calcularColunas(qtd) {
+        if (qtd <= 2) return 2;
+        if (qtd === 3) return 3;
+        if (qtd === 4) return 4;
+        if (qtd <= 6) return 3;
+        if (qtd <= 8) return 4;
+        if (qtd <= 12) return 4;
+        return 5;
+      }
+
+      function mostrarIdle() {
+        limparTimers();
+        countdownOverlay.classList.remove('visivel');
+        desSubtitle.className = 'des-subtitle espera';
+        desSubtitle.textContent = 'Aguardando início do desempate...';
+        desCardsWrap.style.gridTemplateColumns = '1fr';
+        desCardsWrap.innerHTML = '<div class="idle-box"><div class="ico">🏆</div><p>Quando o apresentador abrir <strong>M.Ganhadores</strong> no controle e clicar em <strong>"Preparar Desempate no Telão"</strong>, os participantes aparecerão aqui automaticamente.</p></div>';
+      }
+
+      function renderCards(participantes, revelar, vencedorIdx) {
+        var cols = calcularColunas(participantes.length);
+        desCardsWrap.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+        desCardsWrap.innerHTML = '';
+        participantes.forEach(function (p, idx) {
+          var card = document.createElement('div');
+          card.className = 'des-card';
+          if (revelar) {
+            card.classList.add('revelando');
+            if (idx === vencedorIdx) card.classList.add('vencedor');
+            else card.classList.add('perdedor');
+          }
+          var badge = document.createElement('div');
+          badge.className = 'des-trophy-badge';
+          badge.textContent = '🏆 VENCEDOR';
+          card.appendChild(badge);
+
+          var nm = document.createElement('div');
+          nm.className = 'des-nome';
+          nm.textContent = p.nome || ('Participante ' + (idx + 1));
+          card.appendChild(nm);
+
+          var pedra = document.createElement('div');
+          pedra.className = 'des-pedra';
+          if (revelar && p.numero != null) {
+            var info = getLetraInfo(Number(p.numero));
+            if (idx !== vencedorIdx) {
+              pedra.style.background = info.grad;
+            }
+            pedra.innerHTML = '<span class="pl">' + info.letra + '</span><span class="pn">' + String(p.numero).padStart(2, '0') + '</span>';
+          } else {
+            pedra.innerHTML = '<span class="pl">?</span><span class="pn">--</span>';
+          }
+          card.appendChild(pedra);
+          desCardsWrap.appendChild(card);
+        });
+      }
+
+      function revelarResultado(d, tocarSom) {
+        limparTimers();
+        reveladoLocal = true;
+        countdownOverlay.classList.remove('visivel');
+        renderCards(d.participantes, true, d.vencedorIndex);
+        var venc = d.participantes[d.vencedorIndex];
+        desSubtitle.className = 'des-subtitle';
+        desSubtitle.textContent = venc
+          ? ('🏆 Vitória de ' + venc.nome + ' com a pedra ' + formatarBola(venc.numero) + '!')
+          : 'Pedras reveladas!';
+        if (tocarSom) audio.fanfarraVencedor();
+        dispararConfetes(confettiCanvas);
+      }
+
+      function iniciarContagem(d) {
+        limparTimers();
+        reveladoLocal = false;
+        rodadaAnimadaId = d.rodadaId;
+        renderCards(d.participantes, false, -1);
+        desSubtitle.className = 'des-subtitle';
+        desSubtitle.textContent = 'Sorteando as pedras...';
+        countdownOverlay.classList.add('visivel');
+
+        timerShuffleCards = setInterval(function () {
+          var peds = desCardsWrap.querySelectorAll('.des-pedra .pn');
+          for (var i = 0; i < peds.length; i++) {
+            peds[i].textContent = String(1 + Math.floor(Math.random() * 75)).padStart(2, '0');
+          }
+        }, 90);
+
+        var restante = d.contagemSegundos || 5;
+        function show(n) {
+          countdownNum.textContent = String(n);
+          countdownNum.classList.remove('pop');
+          void countdownNum.offsetWidth;
+          countdownNum.classList.add('pop');
+          audio.pulsoContagem(n);
+        }
+        show(restante);
+
+        timerCountdown = setInterval(function () {
+          restante--;
+          if (restante >= 1) {
+            show(restante);
+          } else {
+            revelarResultado(d, true);
+          }
+        }, 1000);
+      }
+
+      mostrarIdle();
+
+      criarBingoSync(
+        function () {},
+        function onDesempate(d) {
+          if (!d.ativo || d.status === 'idle') {
+            firstLoad = false;
+            mostrarIdle();
+            return;
+          }
+          if (d.status === 'aguardando') {
+            firstLoad = false;
+            limparTimers();
+            reveladoLocal = false;
+            countdownOverlay.classList.remove('visivel');
+            desSubtitle.className = 'des-subtitle espera';
+            desSubtitle.textContent = 'Aguardando início do desempate...';
+            renderCards(d.participantes || [], false, -1);
+          } else if (d.status === 'contando') {
+            var tarde = firstLoad && d.iniciadoEm && (Date.now() - d.iniciadoEm > 6500);
+            firstLoad = false;
+            if (tarde) {
+              revelarResultado(d, false);
+            } else if (d.rodadaId !== rodadaAnimadaId) {
+              iniciarContagem(d);
+            }
+          } else if (d.status === 'revelado') {
+            firstLoad = false;
+            if (!reveladoLocal || d.rodadaId !== rodadaAnimadaId) {
+              rodadaAnimadaId = d.rodadaId;
+              revelarResultado(d, false);
+            }
+          }
+        },
+        function onStatus(tipo) {
+          connDot.className = 'ctrl-dot' + (tipo === 'firebase' ? ' firebase' : (tipo === 'error' ? ' error' : ''));
+        }
+      );
+    })();
+  </script>
+</body>
+</html>

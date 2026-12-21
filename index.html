@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bingo 75 — Central do Evento</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --card: rgba(15, 23, 42, 0.9);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(37, 99, 235, 0.22), transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(124, 58, 237, 0.20), transparent 45%),
+        linear-gradient(160deg, #040812 0%, #0b1326 60%, #050a14 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+    }
+    .wrap { max-width: 960px; width: 100%; text-align: center; }
+    .balls-logo {
+      display: inline-flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .mini-ball {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.25rem; color: #fff;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5), inset 0 2px 6px rgba(255,255,255,0.45);
+    }
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 640px;
+      margin: 0 auto 20px;
+      line-height: 1.5;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      margin-bottom: 34px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; }
+    .dot.ok { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+    .dot.err { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      text-align: left;
+    }
+    .card {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255,255,255,0.35);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .card .icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+    }
+    .c-ctrl .icon { background: rgba(59,130,246,0.2); border: 1px solid rgba(59,130,246,0.4); }
+    .c-telao .icon { background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.4); }
+    .c-des .icon { background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.4); }
+    .card h2 { font-size: 1.3rem; font-weight: 800; }
+    .card p { font-size: 0.94rem; color: var(--muted); line-height: 1.5; flex: 1; }
+    .badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      color: #e2e8f0;
+    }
+    .c-ctrl .badge { color: #93c5fd; }
+    .c-telao .badge { color: #6ee7b7; }
+    .c-des .badge { color: #fde68a; }
+    .tip {
+      margin-top: 30px;
+      font-size: 0.88rem;
+      color: #64748b;
+      line-height: 1.6;
+    }
+    .tip code {
+      color: #cbd5e1;
+      background: rgba(30,41,59,0.8);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="balls-logo">
+      <div class="mini-ball" style="background:radial-gradient(circle at 30% 30%,#93c5fd,#2563eb 60%,#1e3a8a)">B</div>
+      <div class="mini-ball" style="background:radial-gradient(circle at 30% 30%,#fca5a5,#dc2626 60%,#7f1d1d)">I</div>
+      <div class="mini-ball" style="background:radial-gradient(circle at 30% 30%,#fde68a,#d97706 60%,#78350f)">N</div>
+      <div class="mini-ball" style="background:radial-gradient(circle at 30% 30%,#6ee7b7,#059669 60%,#064e3b)">G</div>
+      <div class="mini-ball" style="background:radial-gradient(circle at 30% 30%,#ddd6fe,#7c3aed 60%,#4c1d95)">O</div>
+    </div>
+    <h1>Bingo 75 Bolas — Ao Vivo</h1>
+    <p class="subtitle">
+      Sistema sincronizado em tempo real para tablet (apresentador) e projetor / Android TV Box,
+      com trava antifraude e modo <strong>M.Ganhadores</strong> (Pedra Maior).
+    </p>
+    <div class="status-pill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Verificando config.js...</span>
+    </div>
+
+    <div class="grid">
+      <a class="card c-ctrl" href="controle.html">
+        <div class="icon">🎛️</div>
+        <h2>Controle (Apresentador)</h2>
+        <p>Ideal para tablet ou celular. Sorteia em pré-visualização, trava antifraude antes do envio, controle do som e modal <strong>M.Ganhadores</strong>.</p>
+        <span class="badge">Abrir controle.html →</span>
+      </a>
+      <a class="card c-telao" href="telao.html">
+        <div class="icon">📺</div>
+        <h2>Telão Principal</h2>
+        <p>Ideal para projetor / TV Box. Bola gigante colorida, grade B-I-N-G-O iluminada, som de roleta, Tela Cheia e <strong>desempate automático embutido</strong>.</p>
+        <span class="badge">Abrir telao.html →</span>
+      </a>
+      <a class="card c-des" href="desempate.html">
+        <div class="icon">🏆</div>
+        <h2>Desempate (Avulsa)</h2>
+        <p>Tela separada opcional com visual festivo, contagem regressiva de 5 segundos com suspense, revelação simultânea e destaque dourado ao vencedor.</p>
+        <span class="badge">Abrir desempate.html →</span>
+      </a>
+    </div>
+
+    <p class="tip">
+      Para sincronizar dispositivos diferentes pela internet, edite apenas o arquivo <code>config.js</code>
+      com as credenciais do seu Firebase Realtime Database (ou teste agora mesmo abrindo duas abas neste navegador).
+    </p>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      var cfg = window.FIREBASE_CONFIG || {};
+      var ok = cfg.apiKey && cfg.apiKey.indexOf('COLE_') === -1 && cfg.apiKey.indexOf('SUA_') === -1
+        && cfg.databaseURL && cfg.databaseURL.indexOf('https://') === 0 && cfg.databaseURL.indexOf('SEU_PROJETO') === -1;
+      var dot = document.getElementById('statusDot');
+      var txt = document.getElementById('statusText');
+      if (ok) {
+        dot.className = 'dot ok';
+        txt.textContent = 'config.js configurado para Firebase (' + (cfg.projectId || 'Realtime DB') + ')';
+      } else {
+        dot.className = 'dot';
+        txt.textContent = 'Modo Teste Local ativo — cole seu firebaseConfig em config.js para uso em rede';
+      }
+    })();
+  </script>
+</body>
+</html>

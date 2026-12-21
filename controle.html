@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bingo 75 — Controle do Apresentador</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: rgba(15, 23, 42, 0.92);
+      --panel-2: rgba(30, 41, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(37,99,235,0.16), transparent 40%),
+        radial-gradient(circle at 88% 90%, rgba(16,185,129,0.12), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Topo */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: rgba(10, 16, 30, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(10px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 900; letter-spacing: 0.02em; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700;
+      background: rgba(30,41,59,0.9);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+    .dot.firebase { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.error { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .header-actions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    button:active { transform: scale(0.97); }
+
+    .btn-top {
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(30,41,59,0.95);
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 40px;
+    }
+    .btn-top:hover { filter: brightness(1.15); }
+    .btn-ganhadores {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1120;
+      border: none;
+      box-shadow: 0 4px 16px rgba(245,158,11,0.35);
+      font-weight: 900;
+    }
+    .btn-reset {
+      background: rgba(239,68,68,0.14);
+      border-color: rgba(239,68,68,0.45);
+      color: #fca5a5;
+    }
+
+    /* Banner persistente se modo desempate estiver ativo */
+    .desempate-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 18px;
+      background: linear-gradient(90deg, rgba(217,119,6,0.28), rgba(146,64,14,0.35));
+      border-bottom: 1px solid rgba(251,191,36,0.5);
+      color: #fef3c7;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .desempate-banner.visivel { display: flex; }
+    .banner-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Layout Principal */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) 1fr;
+      gap: 18px;
+      padding: 18px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 920px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.35);
+    }
+
+    /* Área de Sorteio */
+    .draw-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+    .preview-ball {
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, #475569 0%, #1e293b 65%, #0f172a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow:
+        0 20px 44px rgba(0,0,0,0.55),
+        inset 0 4px 12px rgba(255,255,255,0.28),
+        inset 0 -10px 18px rgba(0,0,0,0.35);
+      border: 4px solid rgba(255,255,255,0.12);
+      transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+    .preview-ball.pendente {
+      border-color: rgba(251,191,36,0.9);
+      animation: pulseLock 1.7s ease-in-out infinite;
+    }
+    .preview-ball.girando {
+      transform: scale(1.04);
+    }
+    @keyframes pulseLock {
+      0%, 100% { box-shadow: 0 20px 44px rgba(0,0,0,0.55), 0 0 0 0 rgba(251,191,36,0.45); }
+      50% { box-shadow: 0 20px 44px rgba(0,0,0,0.55), 0 0 0 14px rgba(251,191,36,0); }
+    }
+    .preview-ball .letra {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+      opacity: 0.95;
+    }
+    .preview-ball .num {
+      font-size: 4.9rem;
+      font-weight: 900;
+      line-height: 0.95;
+      text-shadow: 0 4px 14px rgba(0,0,0,0.5);
+    }
+
+    .estado-msg {
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 14px;
+      border-radius: 10px;
+      width: 100%;
+      background: rgba(30,41,59,0.75);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+    }
+    .estado-msg.locked {
+      background: rgba(245,158,11,0.16);
+      border-color: rgba(245,158,11,0.55);
+      color: #fde68a;
+    }
+    .estado-msg.sent {
+      background: rgba(16,185,129,0.15);
+      border-color: rgba(16,185,129,0.45);
+      color: #6ee7b7;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .btn-big {
+      width: 100%;
+      min-height: 60px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 1.08rem;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-sortear {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(37,99,235,0.42);
+    }
+    .btn-sortear.travado {
+      background: rgba(51,65,85,0.85);
+      color: #fde68a;
+      border: 2px dashed rgba(245,158,11,0.8);
+      box-shadow: none;
+    }
+    .btn-enviar {
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(16,185,129,0.38);
+    }
+    .btn-enviar.destaque {
+      animation: sendGlow 1.5s ease-in-out infinite;
+    }
+    @keyframes sendGlow {
+      0%, 100% { box-shadow: 0 10px 26px rgba(16,185,129,0.38), 0 0 0 0 rgba(52,211,153,0.55); }
+      50% { box-shadow: 0 10px 26px rgba(16,185,129,0.5), 0 0 0 10px rgba(52,211,153,0); }
+    }
+    .btn-enviar:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+      animation: none;
+    }
+
+    .ultimas-box {
+      width: 100%;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ultimas-header {
+      display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); font-weight: 700;
+    }
+    .ultimas-list {
+      display: flex; gap: 8px; flex-wrap: wrap; min-height: 44px; align-items: center;
+    }
+    .pill-bola {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    }
+
+    /* Grade de Conferência B-I-N-G-O */
+    .board-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .board-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .legend {
+      display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); font-weight: 600;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-box { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    .bingo-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      justify-content: center;
+    }
+    .bingo-row {
+      display: grid;
+      grid-template-columns: 44px repeat(15, 1fr);
+      gap: 5px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .bingo-row {
+        grid-template-columns: 34px repeat(5, 1fr);
+      }
+      .row-letter {
+        grid-row: span 3;
+        height: 100%;
+      }
+    }
+    .row-letter {
+      height: 42px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: inset 0 2px 6px rgba(255,255,255,0.28);
+    }
+    .cell {
+      height: 42px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800;
+      font-size: 0.92rem;
+      background: rgba(15,23,42,0.7);
+      border: 1px solid rgba(148,163,184,0.14);
+      color: rgba(148,163,184,0.45);
+      transition: all 0.2s ease;
+    }
+    .cell.sorteada {
+      color: #fff;
+      border-color: rgba(255,255,255,0.35);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+    }
+    .cell.ultima {
+      outline: 3px solid #fde047;
+      outline-offset: 1px;
+      transform: scale(1.06);
+      z-index: 2;
+    }
+    .cell.pendente {
+      border: 2px dashed #fbbf24;
+      color: #fde68a;
+      background: rgba(245,158,11,0.22);
+      animation: blinkCell 1s ease-in-out infinite;
+    }
+    @keyframes blinkCell {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    /* Modais Bonitos */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.aberto { display: flex; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: linear-gradient(160deg, #0f172a, #111c33);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 28px 65px rgba(0,0,0,0.65);
+      animation: popUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-card.wide { max-width: 600px; }
+    .modal-card.alerta {
+      border: 2px solid rgba(245,158,11,0.75);
+      text-align: center;
+    }
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-icon {
+      width: 68px; height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      background: rgba(245,158,11,0.18);
+      border: 2px solid rgba(245,158,11,0.6);
+      box-shadow: 0 0 26px rgba(245,158,11,0.28);
+    }
+    .modal-card h2 { font-size: 1.38rem; font-weight: 900; margin-bottom: 10px; }
+    .modal-msg {
+      font-size: 1.05rem;
+      line-height: 1.5;
+      color: #f1f5f9;
+      margin-bottom: 16px;
+    }
+    .modal-sub {
+      font-size: 0.88rem;
+      color: #fde68a;
+      background: rgba(245,158,11,0.12);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .btn-entendi {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1120;
+      font-weight: 900;
+      font-size: 1.05rem;
+      box-shadow: 0 8px 22px rgba(245,158,11,0.35);
+    }
+
+    /* Modal M.Ganhadores */
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px;
+    }
+    .modal-close {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(30,41,59,0.9); color: #cbd5e1; font-size: 1.2rem; font-weight: 700;
+    }
+    .qty-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(30,41,59,0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .qty-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .qty-btn {
+      min-width: 38px; height: 38px; border-radius: 9px;
+      background: rgba(51,65,85,0.95); color: #fff; font-weight: 800; font-size: 0.95rem;
+      border: 1px solid var(--border);
+    }
+    .qty-btn.ativo {
+      background: #f59e0b; color: #0b1120; border-color: #fbbf24;
+    }
+    .qty-val {
+      min-width: 34px; text-align: center; font-size: 1.2rem; font-weight: 900; color: #fde68a;
+    }
+    .inputs-list {
+      display: flex; flex-direction: column; gap: 9px;
+      max-height: 240px; overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 14px;
+    }
+    .input-row {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .input-idx {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(245,158,11,0.2); color: #fde68a;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .input-row input {
+      flex: 1;
+      height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(2,6,23,0.65);
+      color: #f8fafc;
+      padding: 0 13px;
+      font-size: 0.98rem;
+      outline: none;
+    }
+    .input-row input:focus { border-color: #f59e0b; }
+    .erro-inline {
+      display: none;
+      color: #fca5a5;
+      background: rgba(239,68,68,0.14);
+      border: 1px solid rgba(239,68,68,0.45);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .erro-inline.visivel { display: block; }
+
+    .des-status-box {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(30,41,59,0.8);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+    }
+    .des-result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .des-mini-card {
+      background: rgba(15,23,42,0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      text-align: center;
+    }
+    .des-mini-card.winner {
+      border: 2px solid #fbbf24;
+      background: rgba(245,158,11,0.18);
+      color: #fef08a;
+    }
+    .des-mini-card .nm { font-size: 0.84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .des-mini-card .vl { font-size: 1.25rem; font-weight: 900; margin-top: 2px; }
+
+    .des-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn-preparar {
+      min-height: 48px; border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff; font-weight: 800; font-size: 0.98rem;
+    }
+    .btn-contagem {
+      min-height: 56px; border-radius: 13px;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #0b1120; font-weight: 900; font-size: 1.08rem;
+      box-shadow: 0 8px 24px rgba(245,158,11,0.42);
+    }
+    .btn-contagem:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .btn-voltar-bingo {
+      min-height: 46px; border-radius: 12px;
+      background: rgba(51,65,85,0.85);
+      border: 1px solid var(--border);
+      color: #f8fafc; font-weight: 700; font-size: 0.95rem;
+    }
+
+    .confirm-btns { display: flex; gap: 10px; margin-top: 18px; }
+    .confirm-btns button { flex: 1; min-height: 48px; border-radius: 12px; font-weight: 800; font-size: 0.96rem; }
+    .btn-cancel { background: rgba(51,65,85,0.9); color: #f8fafc; }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🎱 BINGO 75 • Controle</h1>
+      <div class="chip"><span class="dot" id="connDot"></span><span id="connText">Conectando...</span></div>
+      <div class="chip" id="contadorChip">0 / 75</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-top" id="btnSom" title="Ativar/Desativar som">🔊 Som</button>
+      <button class="btn-top btn-ganhadores" id="btnMGanhadores">🏆 M.Ganhadores</button>
+      <button class="btn-top btn-reset" id="btnAbrirReset">↺ Reiniciar</button>
+    </div>
+  </header>
+
+  <div class="desempate-banner" id="desempateBanner">
+    <span id="bannerTxt">⚡ Modo Desempate (Pedra Maior) ativo no Telão</span>
+    <div class="banner-btns">
+      <button class="btn-top" style="background:#f59e0b;color:#0b1120;border:none" id="btnBannerAbrir">Abrir M.Ganhadores</button>
+      <button class="btn-top" style="background:rgba(15,23,42,0.85)" id="btnBannerVoltar">Voltar ao Bingo Normal</button>
+    </div>
+  </div>
+
+  <main>
+    <section class="panel draw-panel">
+      <div class="section-label">Pré-visualização da Bola</div>
+      <div class="preview-ball" id="previewBall">
+        <div class="letra" id="previewLetra">—</div>
+        <div class="num" id="previewNum">--</div>
+      </div>
+
+      <div class="estado-msg" id="estadoMsg">Clique em "Sortear Número" para iniciar a rodada.</div>
+
+      <div class="action-stack">
+        <button class="btn-big btn-sortear" id="btnSortear">🎲 Sortear Número</button>
+        <button class="btn-big btn-enviar" id="btnEnviar" disabled>📺 Enviar para o Telão</button>
+      </div>
+
+      <div class="ultimas-box">
+        <div class="ultimas-header">
+          <span>ÚLTIMAS NO TELÃO</span>
+          <span id="ultimaInfo">Nenhuma ainda</span>
+        </div>
+        <div class="ultimas-list" id="ultimasList">
+          <span style="color:#64748b;font-size:0.85rem">Aguardando primeira bola...</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel board-panel">
+      <div class="board-top">
+        <div class="section-label">Grade de Conferência (1 a 75)</div>
+        <div class="legend">
+          <span><i class="leg-box" style="border:2px dashed #fbbf24;background:rgba(245,158,11,0.25)"></i> Pré-visualização</span>
+          <span><i class="leg-box" style="outline:2px solid #fde047;background:#2563eb"></i> Última no Telão</span>
+        </div>
+      </div>
+      <div class="bingo-grid" id="bingoGrid"></div>
+    </section>
+  </main>
+
+  <!-- Modal Trava Antifraude -->
+  <div class="modal-backdrop" id="modalTrava" role="dialog" aria-modal="true">
+    <div class="modal-card alerta">
+      <div class="modal-icon">🔒</div>
+      <h2>Envio Pendente!</h2>
+      <p class="modal-msg">Atenção! Você precisa enviar o número atual para o telão antes de sortear outro.</p>
+      <div class="modal-sub" id="modalTravaBola">Bola pendente: --</div>
+      <button class="btn-entendi" id="btnEntendi">Entendi</button>
+    </div>
+  </div>
+
+  <!-- Modal M.Ganhadores (Desempate / Pedra Maior) -->
+  <div class="modal-backdrop" id="modalDesempate" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2>🏆 M.Ganhadores — Desempate / Pedra Maior</h2>
+        <button class="modal-close" id="btnFecharDesempate" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="qty-bar">
+        <span style="font-weight:800;font-size:0.95rem">Ganhadores empatados:</span>
+        <div class="qty-controls">
+          <button class="qty-btn" data-qty="2">2</button>
+          <button class="qty-btn" data-qty="3">3</button>
+          <button class="qty-btn" data-qty="4">4</button>
+          <button class="qty-btn" id="btnQtyMenos">−</button>
+          <span class="qty-val" id="qtyVal">2</span>
+          <button class="qty-btn" id="btnQtyMais">+</button>
+        </div>
+      </div>
+
+      <div class="inputs-list" id="inputsParticipantes"></div>
+      <div class="erro-inline" id="erroDesempate"></div>
+
+      <div class="des-status-box" id="desStatusBox">
+        Status: Modo desempate fechado. Preencha os nomes e clique em "Preparar Desempate no Telão".
+      </div>
+
+      <div class="des-actions">
+        <button class="btn-preparar" id="btnPrepararDesempate">📺 Preparar Desempate no Telão</button>
+        <button class="btn-contagem" id="btnIniciarContagem" disabled>⏱️ Iniciar Contagem (5s)</button>
+        <button class="btn-voltar-bingo" id="btnVoltarBingo">← Voltar ao Bingo Normal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Reinício -->
+  <div class="modal-backdrop" id="modalReset" role="dialog" aria-modal="true">
+    <div class="modal-card alerta" style="border-color:rgba(239,68,68,0.55)">
+      <div class="modal-icon" style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.5)">↺</div>
+      <h2>Reiniciar todo o jogo?</h2>
+      <p class="modal-msg">Isso limpará todas as bolas sorteadas no telão, destravará o sorteio e encerrará qualquer desempate ativo.</p>
+      <div class="confirm-btns">
+        <button class="btn-cancel" id="btnCancelarReset">Cancelar</button>
+        <button class="btn-danger" id="btnConfirmarReset">Sim, reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="config.js"></script>
+  <script>
+    
+  /* ---- Utilidades B-I-N-G-O ---- */
+  function getLetraInfo(n) {
+    if (n >= 1 && n <= 15) return { letra: 'B', cor: '#3b82f6', brilho: 'rgba(59,130,246,0.55)', grad: 'radial-gradient(circle at 30% 28%, #93c5fd 0%, #2563eb 52%, #1e3a8a 100%)', cls: 'b' };
+    if (n >= 16 && n <= 30) return { letra: 'I', cor: '#ef4444', brilho: 'rgba(239,68,68,0.55)', grad: 'radial-gradient(circle at 30% 28%, #fca5a5 0%, #dc2626 52%, #7f1d1d 100%)', cls: 'i' };
+    if (n >= 31 && n <= 45) return { letra: 'N', cor: '#f59e0b', brilho: 'rgba(245,158,11,0.55)', grad: 'radial-gradient(circle at 30% 28%, #fde68a 0%, #d97706 52%, #78350f 100%)', cls: 'n' };
+    if (n >= 46 && n <= 60) return { letra: 'G', cor: '#10b981', brilho: 'rgba(16,185,129,0.55)', grad: 'radial-gradient(circle at 30% 28%, #6ee7b7 0%, #059669 52%, #064e3b 100%)', cls: 'g' };
+    if (n >= 61 && n <= 75) return { letra: 'O', cor: '#8b5cf6', brilho: 'rgba(139,92,246,0.55)', grad: 'radial-gradient(circle at 30% 28%, #ddd6fe 0%, #7c3aed 52%, #4c1d95 100%)', cls: 'o' };
+    return { letra: '-', cor: '#64748b', brilho: 'rgba(100,116,139,0.3)', grad: 'radial-gradient(circle at 30% 28%, #475569 0%, #1e293b 65%, #0f172a 100%)', cls: 'none' };
+  }
+
+  function formatarBola(n) {
+    if (!n) return '--';
+    return getLetraInfo(n).letra + '-' + String(n).padStart(2, '0');
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* ---- Camada de Sincronização (Firebase ou Modo Teste Local) ---- */
+  function criarBingoSync(onEstadoChange, onDesempateChange, onStatusChange) {
+    var cfg = window.FIREBASE_CONFIG || {};
+    var pathRoot = window.BINGO_DB_PATH || 'bingo_evento';
+    var LOCAL_ESTADO_KEY = 'bingo_local_estado_v1';
+    var LOCAL_DESEMPATE_KEY = 'bingo_local_desempate_v1';
+
+    var apiKeyValida = typeof cfg.apiKey === 'string'
+      && cfg.apiKey.trim().length > 10
+      && cfg.apiKey.indexOf('COLE_') === -1
+      && cfg.apiKey.indexOf('SUA_') === -1;
+
+    var dbUrlValida = typeof cfg.databaseURL === 'string'
+      && cfg.databaseURL.indexOf('https://') === 0
+      && cfg.databaseURL.indexOf('SEU_PROJETO') === -1
+      && cfg.databaseURL.indexOf('COLE_') === -1;
+
+    var usarFirebase = apiKeyValida && dbUrlValida && typeof firebase !== 'undefined';
+
+    var defaultEstado = { bolaAtual: null, sorteadas: [], atualizadoEm: 0, eventoId: 0 };
+    var defaultDesempate = { ativo: false, status: 'idle', participantes: [], contagemSegundos: 5, rodadaId: 0, vencedorIndex: -1, iniciadoEm: 0 };
+
+    if (usarFirebase) {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        var db = firebase.database();
+        var refEstado = db.ref(pathRoot + '/estado');
+        var refDesempate = db.ref(pathRoot + '/desempate');
+        var refConn = db.ref('.info/connected');
+
+        refConn.on('value', function (snap) {
+          if (snap.val() === true) {
+            onStatusChange('firebase', 'Online • Firebase');
+          } else {
+            onStatusChange('warn', 'Reconectando Firebase...');
+          }
+        }, function () {
+          onStatusChange('error', 'Erro de permissão no Firebase');
+        });
+
+        refEstado.on('value', function (snap) {
+          var v = snap.val();
+          if (!v) {
+            onEstadoChange(Object.assign({}, defaultEstado));
+          } else {
+            onEstadoChange({
+              bolaAtual: v.bolaAtual != null ? Number(v.bolaAtual) : null,
+              sorteadas: Array.isArray(v.sorteadas) ? v.sorteadas.map(Number) : Object.values(v.sorteadas || {}).map(Number),
+              atualizadoEm: Number(v.atualizadoEm || 0),
+              eventoId: Number(v.eventoId || 0)
+            });
+          }
+        }, function (err) {
+          console.error('Erro ao ler estado:', err);
+          onStatusChange('error', 'Erro de leitura no Firebase');
+        });
+
+        refDesempate.on('value', function (snap) {
+          var v = snap.val();
+          if (!v) {
+            onDesempateChange(Object.assign({}, defaultDesempate));
+          } else {
+            var lista = [];
+            if (Array.isArray(v.participantes)) {
+              lista = v.participantes;
+            } else if (v.participantes && typeof v.participantes === 'object') {
+              lista = Object.keys(v.participantes).sort(function(a,b){return Number(a)-Number(b);}).map(function(k){return v.participantes[k];});
+            }
+            onDesempateChange({
+              ativo: Boolean(v.ativo),
+              status: v.status || 'idle',
+              participantes: lista,
+              contagemSegundos: Number(v.contagemSegundos || 5),
+              rodadaId: Number(v.rodadaId || 0),
+              vencedorIndex: v.vencedorIndex != null ? Number(v.vencedorIndex) : -1,
+              iniciadoEm: Number(v.iniciadoEm || 0)
+            });
+          }
+        });
+
+        return {
+          modo: 'firebase',
+          salvarEstado: function (obj) {
+            return refEstado.set(obj).catch(function (err) {
+              console.error('Falha ao gravar estado:', err);
+              onStatusChange('error', 'Erro ao gravar (verifique Regras)');
+              throw err;
+            });
+          },
+          salvarDesempate: function (obj) {
+            return refDesempate.set(obj).catch(function (err) {
+              console.error('Falha ao gravar desempate:', err);
+              onStatusChange('error', 'Erro ao gravar desempate');
+              throw err;
+            });
+          },
+          atualizarDesempate: function (partial) {
+            return refDesempate.update(partial).catch(function (err) {
+              console.error('Falha ao atualizar desempate:', err);
+            });
+          },
+          reiniciarTudo: function () {
+            var payload = {};
+            payload[pathRoot + '/estado'] = Object.assign({}, defaultEstado, { atualizadoEm: Date.now(), eventoId: Date.now() });
+            payload[pathRoot + '/desempate'] = Object.assign({}, defaultDesempate);
+            return db.ref().update(payload);
+          }
+        };
+      } catch (e) {
+        console.error('Erro inicializando Firebase, caindo para Modo Local:', e);
+        usarFirebase = false;
+      }
+    }
+
+    // ---- Fallback: Modo Teste Local (BroadcastChannel + localStorage + polling) ----
+    onStatusChange('local', 'Modo Teste Local');
+    var canal = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('bingo_local_bus_v1') : null;
+    var ultimoEstadoJson = '';
+    var ultimoDesempateJson = '';
+
+    function lerJson(chave, fallback) {
+      try {
+        var raw = localStorage.getItem(chave);
+        return raw ? JSON.parse(raw) : Object.assign({}, fallback);
+      } catch (e) {
+        return Object.assign({}, fallback);
+      }
+    }
+
+    function emitirSeMudou(forcar) {
+      var eObj = lerJson(LOCAL_ESTADO_KEY, defaultEstado);
+      var dObj = lerJson(LOCAL_DESEMPATE_KEY, defaultDesempate);
+      var ej = JSON.stringify(eObj);
+      var dj = JSON.stringify(dObj);
+      if (forcar || ej !== ultimoEstadoJson) {
+        ultimoEstadoJson = ej;
+        onEstadoChange({
+          bolaAtual: eObj.bolaAtual != null ? Number(eObj.bolaAtual) : null,
+          sorteadas: Array.isArray(eObj.sorteadas) ? eObj.sorteadas.map(Number) : [],
+          atualizadoEm: Number(eObj.atualizadoEm || 0),
+          eventoId: Number(eObj.eventoId || 0)
+        });
+      }
+      if (forcar || dj !== ultimoDesempateJson) {
+        ultimoDesempateJson = dj;
+        onDesempateChange({
+          ativo: Boolean(dObj.ativo),
+          status: dObj.status || 'idle',
+          participantes: Array.isArray(dObj.participantes) ? dObj.participantes : [],
+          contagemSegundos: Number(dObj.contagemSegundos || 5),
+          rodadaId: Number(dObj.rodadaId || 0),
+          vencedorIndex: dObj.vencedorIndex != null ? Number(dObj.vencedorIndex) : -1,
+          iniciadoEm: Number(dObj.iniciadoEm || 0)
+        });
+      }
+    }
+
+    function notificar() {
+      emitirSeMudou(false);
+      if (canal) {
+        try { canal.postMessage({ t: Date.now() }); } catch (e) {}
+      }
+    }
+
+    if (canal) {
+      canal.onmessage = function () { emitirSeMudou(false); };
+    }
+    window.addEventListener('storage', function (ev) {
+      if (ev.key === LOCAL_ESTADO_KEY || ev.key === LOCAL_DESEMPATE_KEY) {
+        emitirSeMudou(false);
+      }
+    });
+    // Polling leve apenas no modo local (garante funcionamento até em file://)
+    setInterval(function () { emitirSeMudou(false); }, 600);
+    setTimeout(function () { emitirSeMudou(true); }, 0);
+
+    return {
+      modo: 'local',
+      salvarEstado: function (obj) {
+        localStorage.setItem(LOCAL_ESTADO_KEY, JSON.stringify(obj));
+        notificar();
+        return Promise.resolve();
+      },
+      salvarDesempate: function (obj) {
+        localStorage.setItem(LOCAL_DESEMPATE_KEY, JSON.stringify(obj));
+        notificar();
+        return Promise.resolve();
+      },
+      atualizarDesempate: function (partial) {
+        var atual = lerJson(LOCAL_DESEMPATE_KEY, defaultDesempate);
+        localStorage.setItem(LOCAL_DESEMPATE_KEY, JSON.stringify(Object.assign(atual, partial)));
+        notificar();
+        return Promise.resolve();
+      },
+      reiniciarTudo: function () {
+        var novoEstado = Object.assign({}, defaultEstado, { atualizadoEm: Date.now(), eventoId: Date.now() });
+        localStorage.setItem(LOCAL_ESTADO_KEY, JSON.stringify(novoEstado));
+        localStorage.setItem(LOCAL_DESEMPATE_KEY, JSON.stringify(Object.assign({}, defaultDesempate)));
+        notificar();
+        return Promise.resolve();
+      }
+    };
+  }
+
+  /* ---- Motor de Áudio Web Audio API (sem MP3 externos) ---- */
+  function criarAudioEngine(storageKey) {
+    var ctx = null;
+    var mudo = false;
+    try { mudo = localStorage.getItem(storageKey || 'bingo_mudo') === '1'; } catch (e) {}
+
+    function garantirCtx() {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') {
+        try { ctx.resume(); } catch (e) {}
+      }
+      return ctx;
+    }
+
+    function desbloquear() { garantirCtx(); }
+    window.addEventListener('pointerdown', desbloquear, { passive: true });
+    window.addEventListener('keydown', desbloquear, { passive: true });
+
+    function tick(freq, dur, vol) {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var osc = c.createOscillator();
+      var g = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq || 780, now);
+      osc.frequency.exponentialRampToValueAtTime((freq || 780) * 0.45, now + (dur || 0.045));
+      g.gain.setValueAtTime(vol || 0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.045));
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + (dur || 0.05));
+    }
+
+    function sinoBola() {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var notas = [523.25, 659.25, 783.99, 1046.5];
+      notas.forEach(function (f, idx) {
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.065);
+        g.gain.setValueAtTime(0.001, now + idx * 0.065);
+        g.gain.linearRampToValueAtTime(0.16, now + idx * 0.065 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.45);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now + idx * 0.065);
+        osc.stop(now + idx * 0.065 + 0.5);
+      });
+    }
+
+    function alertaTrava() {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      [240, 190].forEach(function (f, i) {
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(f, now + i * 0.13);
+        g.gain.setValueAtTime(0.09, now + i * 0.13);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.11);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now + i * 0.13);
+        osc.stop(now + i * 0.13 + 0.12);
+      });
+    }
+
+    function pulsoContagem(segundo) {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var base = 220 + (5 - segundo) * 55;
+      var osc = c.createOscillator();
+      var g = c.createGain();
+      osc.type = 'sawtooth';
+      var filter = c.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900 + (5 - segundo) * 300, now);
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.65, now + 0.25);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.34);
+    }
+
+    function fanfarraVencedor() {
+      if (mudo) return;
+      var c = garantirCtx();
+      if (!c) return;
+      var now = c.currentTime;
+      var seq = [
+        { f: 523.25, t: 0.00, d: 0.20 },
+        { f: 659.25, t: 0.13, d: 0.20 },
+        { f: 783.99, t: 0.26, d: 0.20 },
+        { f: 1046.5, t: 0.40, d: 0.75 },
+        { f: 783.99, t: 0.40, d: 0.75 },
+        { f: 659.25, t: 0.40, d: 0.75 }
+      ];
+      seq.forEach(function (n) {
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        g.gain.setValueAtTime(0.001, now + n.t);
+        g.gain.linearRampToValueAtTime(0.16, now + n.t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.05);
+      });
+    }
+
+    return {
+      isMudo: function () { return mudo; },
+      isBloqueadoPeloNavegador: function () { return !mudo && (!ctx || ctx.state === 'suspended'); },
+      alternarMudo: function () {
+        mudo = !mudo;
+        try { localStorage.setItem(storageKey || 'bingo_mudo', mudo ? '1' : '0'); } catch (e) {}
+        if (!mudo) { garantirCtx(); tick(880, 0.05, 0.1); }
+        return mudo;
+      },
+      desbloquear: desbloquear,
+      tick: tick,
+      sinoBola: sinoBola,
+      alertaTrava: alertaTrava,
+      pulsoContagem: pulsoContagem,
+      fanfarraVencedor: fanfarraVencedor
+    };
+  }
+
+  /* ---- Tela Cheia ---- */
+  function toggleTelaCheia() {
+    var doc = document;
+    var el = doc.documentElement;
+    var isFs = doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement;
+    if (!isFs) {
+      var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (fn) { try { fn.call(el); } catch (e) {} }
+    } else {
+      var exitFn = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+      if (exitFn) { try { exitFn.call(doc); } catch (e) {} }
+    }
+  }
+
+  /* ---- Confete leve em Canvas ---- */
+  function dispararConfetes(canvasEl) {
+    if (!canvasEl) return;
+    var ctx = canvasEl.getContext('2d');
+    var w = canvasEl.width = window.innerWidth;
+    var h = canvasEl.height = window.innerHeight;
+    var cores = ['#fbbf24', '#f59e0b', '#fef08a', '#3b82f6', '#ef4444', '#10b981', '#a855f7', '#ffffff'];
+    var pecas = [];
+    for (var i = 0; i < 160; i++) {
+      pecas.push({
+        x: Math.random() * w,
+        y: -20 - Math.random() * h * 0.45,
+        vx: (Math.random() - 0.5) * 6,
+        vy: 3.5 + Math.random() * 5.5,
+        size: 6 + Math.random() * 8,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12,
+        cor: cores[Math.floor(Math.random() * cores.length)]
+      });
+    }
+    var inicio = Date.now();
+    function frame() {
+      var passado = Date.now() - inicio;
+      ctx.clearRect(0, 0, w, h);
+      var ativos = 0;
+      for (var i = 0; i < pecas.length; i++) {
+        var p = pecas[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.rot += p.vrot;
+        if (p.y < h + 40) ativos++;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.cor;
+        ctx.globalAlpha = Math.max(0, 1 - Math.max(0, passado - 3500) / 2200);
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+        ctx.restore();
+      }
+      if (ativos > 0 && passado < 5800) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+
+    (function () {
+      var PENDING_KEY = 'bingo_controle_bola_pendente_v1';
+      var sorteadas = [];
+      var bolaAtualTelao = null;
+      var bolaPendente = null;
+      var girando = false;
+      var desempateAtual = { ativo: false, status: 'idle', participantes: [], vencedorIndex: -1, rodadaId: 0 };
+      var qtdParticipantes = 2;
+      var nomesCache = ['', ''];
+      var timerContagemCtrl = null;
+      var timerRevealCtrl = null;
+      var contagemRestante = 0;
+
+      try {
+        var savedPend = localStorage.getItem(PENDING_KEY);
+        if (savedPend) bolaPendente = Number(savedPend) || null;
+      } catch (e) {}
+
+      var audio = criarAudioEngine('bingo_controle_mudo');
+
+      var connDot = document.getElementById('connDot');
+      var connText = document.getElementById('connText');
+      var contadorChip = document.getElementById('contadorChip');
+      var previewBall = document.getElementById('previewBall');
+      var previewLetra = document.getElementById('previewLetra');
+      var previewNum = document.getElementById('previewNum');
+      var estadoMsg = document.getElementById('estadoMsg');
+      var btnSortear = document.getElementById('btnSortear');
+      var btnEnviar = document.getElementById('btnEnviar');
+      var ultimasList = document.getElementById('ultimasList');
+      var ultimaInfo = document.getElementById('ultimaInfo');
+      var bingoGrid = document.getElementById('bingoGrid');
+      var btnSom = document.getElementById('btnSom');
+
+      var modalTrava = document.getElementById('modalTrava');
+      var modalTravaBola = document.getElementById('modalTravaBola');
+      var modalDesempate = document.getElementById('modalDesempate');
+      var modalReset = document.getElementById('modalReset');
+      var desempateBanner = document.getElementById('desempateBanner');
+      var bannerTxt = document.getElementById('bannerTxt');
+      var inputsParticipantes = document.getElementById('inputsParticipantes');
+      var erroDesempate = document.getElementById('erroDesempate');
+      var desStatusBox = document.getElementById('desStatusBox');
+      var qtyVal = document.getElementById('qtyVal');
+      var btnIniciarContagem = document.getElementById('btnIniciarContagem');
+
+      // Monta grade 1..75
+      var celulas = {};
+      var linhas = [
+        { letra: 'B', ini: 1, fim: 15, cor: '#2563eb' },
+        { letra: 'I', ini: 16, fim: 30, cor: '#dc2626' },
+        { letra: 'N', ini: 31, fim: 45, cor: '#d97706' },
+        { letra: 'G', ini: 46, fim: 60, cor: '#059669' },
+        { letra: 'O', ini: 61, fim: 75, cor: '#7c3aed' }
+      ];
+      linhas.forEach(function (row) {
+        var divRow = document.createElement('div');
+        divRow.className = 'bingo-row';
+        var divL = document.createElement('div');
+        divL.className = 'row-letter';
+        divL.textContent = row.letra;
+        divL.style.background = row.cor;
+        divRow.appendChild(divL);
+        for (var n = row.ini; n <= row.fim; n++) {
+          var cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.textContent = String(n).padStart(2, '0');
+          divRow.appendChild(cell);
+          celulas[n] = cell;
+        }
+        bingoGrid.appendChild(divRow);
+      });
+
+      function atualizarBotaoSom() {
+        btnSom.textContent = audio.isMudo() ? '🔇 Mudo' : '🔊 Som';
+      }
+      atualizarBotaoSom();
+      btnSom.addEventListener('click', function () {
+        audio.alternarMudo();
+        atualizarBotaoSom();
+      });
+
+      function salvarPendente(val) {
+        bolaPendente = val;
+        try {
+          if (val != null) localStorage.setItem(PENDING_KEY, String(val));
+          else localStorage.removeItem(PENDING_KEY);
+        } catch (e) {}
+      }
+
+      function pintarBolaPreview(num, pendente) {
+        if (!num) {
+          previewBall.style.background = 'radial-gradient(circle at 30% 28%, #475569 0%, #1e293b 65%, #0f172a 100%)';
+          previewBall.classList.remove('pendente');
+          previewLetra.textContent = '—';
+          previewNum.textContent = '--';
+          return;
+        }
+        var info = getLetraInfo(num);
+        previewBall.style.background = info.grad;
+        previewLetra.textContent = info.letra;
+        previewNum.textContent = String(num).padStart(2, '0');
+        previewBall.classList.toggle('pendente', Boolean(pendente));
+      }
+
+      function renderizarTudo() {
+        contadorChip.textContent = sorteadas.length + ' / 75';
+        ultimaInfo.textContent = bolaAtualTelao ? 'Última: ' + formatarBola(bolaAtualTelao) : 'Nenhuma ainda';
+
+        // Grade
+        var setSorteadas = {};
+        sorteadas.forEach(function (n) { setSorteadas[n] = true; });
+        for (var n = 1; n <= 75; n++) {
+          var c = celulas[n];
+          c.className = 'cell';
+          c.style.background = '';
+          if (setSorteadas[n]) {
+            c.classList.add('sorteada');
+            c.style.background = getLetraInfo(n).cor;
+            if (n === bolaAtualTelao) c.classList.add('ultima');
+          } else if (bolaPendente === n) {
+            c.classList.add('pendente');
+          }
+        }
+
+        // Últimas 5
+        if (sorteadas.length === 0) {
+          ultimasList.innerHTML = '<span style="color:#64748b;font-size:0.85rem">Aguardando primeira bola...</span>';
+        } else {
+          var ult = sorteadas.slice(-5).reverse();
+          ultimasList.innerHTML = ult.map(function (b) {
+            var info = getLetraInfo(b);
+            return '<span class="pill-bola" style="background:' + info.cor + '">' + info.letra + '-' + String(b).padStart(2, '0') + '</span>';
+          }).join('');
+        }
+
+        // Pré-visualização e Trava Antifraude
+        if (!girando) {
+          if (bolaPendente != null) {
+            pintarBolaPreview(bolaPendente, true);
+            estadoMsg.className = 'estado-msg locked';
+            estadoMsg.textContent = '🔒 Bola ' + formatarBola(bolaPendente) + ' travada! Envie para o telão antes de sortear outra.';
+            btnSortear.classList.add('travado');
+            btnSortear.setAttribute('aria-disabled', 'true');
+            btnSortear.textContent = '🔒 Sortear Número (aguardando envio)';
+            btnEnviar.disabled = false;
+            btnEnviar.classList.add('destaque');
+          } else if (sorteadas.length >= 75) {
+            pintarBolaPreview(bolaAtualTelao, false);
+            estadoMsg.className = 'estado-msg sent';
+            estadoMsg.textContent = '🎉 Todas as 75 bolas foram sorteadas e enviadas!';
+            btnSortear.classList.remove('travado');
+            btnSortear.setAttribute('aria-disabled', 'true');
+            btnSortear.textContent = '✅ Bingo Completo (75/75)';
+            btnEnviar.disabled = true;
+            btnEnviar.classList.remove('destaque');
+          } else {
+            pintarBolaPreview(bolaAtualTelao, false);
+            estadoMsg.className = bolaAtualTelao ? 'estado-msg sent' : 'estado-msg';
+            estadoMsg.textContent = bolaAtualTelao
+              ? '✅ Bola ' + formatarBola(bolaAtualTelao) + ' enviada! Pronto para o próximo sorteio.'
+              : 'Clique em "Sortear Número" para gerar a próxima bola.';
+            btnSortear.classList.remove('travado');
+            btnSortear.setAttribute('aria-disabled', 'false');
+            btnSortear.textContent = '🎲 Sortear Número';
+            btnEnviar.disabled = true;
+            btnEnviar.classList.remove('destaque');
+          }
+        }
+      }
+
+      function renderizarStatusDesempate() {
+        var d = desempateAtual;
+        desempateBanner.classList.toggle('visivel', Boolean(d.ativo));
+
+        if (!d.ativo || d.status === 'idle') {
+          desStatusBox.innerHTML = 'Status: Modo desempate inativo. Preencha os nomes e clique em <strong>"Preparar Desempate no Telão"</strong>.';
+          btnIniciarContagem.disabled = true;
+          bannerTxt.textContent = '';
+          return;
+        }
+
+        if (d.status === 'aguardando') {
+          bannerTxt.textContent = '⚡ Desempate preparado no Telão (' + d.participantes.length + ' participantes) — aguardando contagem';
+          desStatusBox.innerHTML = '✅ Participantes enviados ao telão! Clique em <strong>"Iniciar Contagem (5s)"</strong> quando quiser começar.';
+          btnIniciarContagem.disabled = false;
+          btnIniciarContagem.textContent = '⏱️ Iniciar Contagem (5s)';
+        } else if (d.status === 'contando') {
+          var msg = contagemRestante > 0 ? ('Contagem regressiva: ' + contagemRestante + 's...') : 'Contagem em andamento no telão...';
+          bannerTxt.textContent = '⏳ ' + msg;
+          desStatusBox.innerHTML = '⏳ <strong>' + msg + '</strong> Sorteando pedras únicas (1 a 75)...';
+          btnIniciarContagem.disabled = true;
+          btnIniciarContagem.textContent = contagemRestante > 0 ? ('⏱️ Contando... ' + contagemRestante + 's') : '⏱️ Revelando...';
+        } else if (d.status === 'revelado') {
+          var venc = d.participantes[d.vencedorIndex];
+          bannerTxt.textContent = venc
+            ? ('🏆 Vencedor do desempate: ' + venc.nome + ' (' + formatarBola(venc.numero) + ')')
+            : '🏆 Desempate revelado no Telão!';
+          var cards = d.participantes.map(function (p, i) {
+            var win = i === d.vencedorIndex;
+            return '<div class="des-mini-card ' + (win ? 'winner' : '') + '">'
+              + '<div class="nm">' + (win ? '🏆 ' : '') + escapeHtml(p.nome) + '</div>'
+              + '<div class="vl">' + (p.numero ? formatarBola(p.numero) : '--') + '</div>'
+              + '</div>';
+          }).join('');
+          desStatusBox.innerHTML = '<div>🏆 Resultado revelado no telão! (Você pode sortear novamente se quiser.)</div><div class="des-result-grid">' + cards + '</div>';
+          btnIniciarContagem.disabled = false;
+          btnIniciarContagem.textContent = '⏱️ Iniciar Contagem (5s)';
+        }
+      }
+
+      var sync = criarBingoSync(
+        function onEstado(est) {
+          sorteadas = est.sorteadas || [];
+          bolaAtualTelao = est.bolaAtual;
+          // Se a bola pendente já entrou nas sorteadas (ex: enviada por outro aparelho/aba), limpa a trava
+          if (bolaPendente != null && sorteadas.indexOf(bolaPendente) !== -1) {
+            salvarPendente(null);
+          }
+          renderizarTudo();
+        },
+        function onDesempate(d) {
+          desempateAtual = d;
+          renderizarStatusDesempate();
+        },
+        function onStatus(tipo, texto) {
+          connDot.className = 'dot' + (tipo === 'firebase' ? ' firebase' : (tipo === 'error' ? ' error' : ''));
+          connText.textContent = texto;
+        }
+      );
+
+      // ---- Ação: Sortear Número (COM TRAVA ANTIFRAUDE) ----
+      btnSortear.addEventListener('click', function () {
+        audio.desbloquear();
+        if (girando) return;
+
+        // TRAVA ANTIFRAUDE: não permite novo sorteio sem enviar o atual!
+        if (bolaPendente != null) {
+          audio.alertaTrava();
+          modalTravaBola.textContent = 'Bola pendente para envio: ' + formatarBola(bolaPendente);
+          modalTrava.classList.add('aberto');
+          return;
+        }
+
+        if (sorteadas.length >= 75) return;
+
+        var disponiveis = [];
+        for (var n = 1; n <= 75; n++) {
+          if (sorteadas.indexOf(n) === -1) disponiveis.push(n);
+        }
+        var sorteado = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+
+        girando = true;
+        previewBall.classList.add('girando');
+        estadoMsg.className = 'estado-msg';
+        estadoMsg.textContent = 'Sorteando bola...';
+        btnEnviar.disabled = true;
+
+        var passo = 0;
+        var totalPassos = 10;
+        function giro() {
+          passo++;
+          if (passo < totalPassos) {
+            var temp = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+            pintarBolaPreview(temp, false);
+            audio.tick(620 + passo * 25, 0.04, 0.12);
+            setTimeout(giro, 42 + passo * 10);
+          } else {
+            girando = false;
+            previewBall.classList.remove('girando');
+            salvarPendente(sorteado);
+            audio.sinoBola();
+            renderizarTudo();
+          }
+        }
+        giro();
+      });
+
+      // ---- Ação: Enviar para o Telão ----
+      btnEnviar.addEventListener('click', function () {
+        audio.desbloquear();
+        if (bolaPendente == null || girando) return;
+        var enviada = bolaPendente;
+        var novaLista = sorteadas.slice();
+        if (novaLista.indexOf(enviada) === -1) novaLista.push(enviada);
+        var agora = Date.now();
+        btnEnviar.disabled = true;
+
+        sync.salvarEstado({
+          bolaAtual: enviada,
+          sorteadas: novaLista,
+          atualizadoEm: agora,
+          eventoId: agora
+        }).then(function () {
+          salvarPendente(null);
+          renderizarTudo();
+        }).catch(function () {
+          btnEnviar.disabled = false;
+          alert('Erro ao enviar para o Firebase. Verifique sua internet e as regras do Realtime Database.');
+        });
+      });
+
+      // ---- Modal Trava Antifraude ----
+      document.getElementById('btnEntendi').addEventListener('click', function () {
+        modalTrava.classList.remove('aberto');
+      });
+      modalTrava.addEventListener('click', function (ev) {
+        if (ev.target === modalTrava) modalTrava.classList.remove('aberto');
+      });
+
+      // ---- Modal Reiniciar Jogo ----
+      document.getElementById('btnAbrirReset').addEventListener('click', function () {
+        modalReset.classList.add('aberto');
+      });
+      document.getElementById('btnCancelarReset').addEventListener('click', function () {
+        modalReset.classList.remove('aberto');
+      });
+      modalReset.addEventListener('click', function (ev) {
+        if (ev.target === modalReset) modalReset.classList.remove('aberto');
+      });
+      document.getElementById('btnConfirmarReset').addEventListener('click', function () {
+        limparTimersContagem();
+        salvarPendente(null);
+        sync.reiniciarTudo().then(function () {
+          modalReset.classList.remove('aberto');
+          renderizarTudo();
+        });
+      });
+
+      // ---- Modal M.Ganhadores ----
+      function lerNomesAtuais() {
+        var inputs = inputsParticipantes.querySelectorAll('input');
+        inputs.forEach(function (inp, idx) { nomesCache[idx] = inp.value; });
+      }
+
+      function renderizarInputs() {
+        qtyVal.textContent = String(qtdParticipantes);
+        document.querySelectorAll('[data-qty]').forEach(function (btn) {
+          btn.classList.toggle('ativo', Number(btn.getAttribute('data-qty')) === qtdParticipantes);
+        });
+        while (nomesCache.length < qtdParticipantes) nomesCache.push('');
+        inputsParticipantes.innerHTML = '';
+        for (var i = 0; i < qtdParticipantes; i++) {
+          var row = document.createElement('div');
+          row.className = 'input-row';
+          var idxEl = document.createElement('div');
+          idxEl.className = 'input-idx';
+          idxEl.textContent = String(i + 1);
+          var inp = document.createElement('input');
+          inp.type = 'text';
+          inp.maxLength = 32;
+          inp.placeholder = 'Nome do participante ' + (i + 1);
+          inp.value = nomesCache[i] || '';
+          inp.addEventListener('input', (function (k) {
+            return function (ev) { nomesCache[k] = ev.target.value; };
+          })(i));
+          row.appendChild(idxEl);
+          row.appendChild(inp);
+          inputsParticipantes.appendChild(row);
+        }
+      }
+
+      function ajustarQtd(nova) {
+        lerNomesAtuais();
+        qtdParticipantes = Math.max(2, Math.min(75, nova));
+        renderizarInputs();
+      }
+
+      function abrirMGanhadores() {
+        erroDesempate.classList.remove('visivel');
+        if (desempateAtual && desempateAtual.participantes && desempateAtual.participantes.length >= 2) {
+          qtdParticipantes = desempateAtual.participantes.length;
+          nomesCache = desempateAtual.participantes.map(function (p) { return p.nome || ''; });
+        }
+        renderizarInputs();
+        renderizarStatusDesempate();
+        modalDesempate.classList.add('aberto');
+      }
+
+      document.getElementById('btnMGanhadores').addEventListener('click', abrirMGanhadores);
+      document.getElementById('btnBannerAbrir').addEventListener('click', abrirMGanhadores);
+      document.getElementById('btnFecharDesempate').addEventListener('click', function () {
+        modalDesempate.classList.remove('aberto');
+      });
+      modalDesempate.addEventListener('click', function (ev) {
+        if (ev.target === modalDesempate) modalDesempate.classList.remove('aberto');
+      });
+
+      document.querySelectorAll('[data-qty]').forEach(function (btn) {
+        btn.addEventListener('click', function () { ajustarQtd(Number(btn.getAttribute('data-qty'))); });
+      });
+      document.getElementById('btnQtyMenos').addEventListener('click', function () { ajustarQtd(qtdParticipantes - 1); });
+      document.getElementById('btnQtyMais').addEventListener('click', function () { ajustarQtd(qtdParticipantes + 1); });
+
+      function coletarNomesValidados() {
+        lerNomesAtuais();
+        var lista = [];
+        for (var i = 0; i < qtdParticipantes; i++) {
+          var nm = (nomesCache[i] || '').trim();
+          if (!nm) {
+            erroDesempate.textContent = 'Preencha o nome de todos os participantes antes de continuar (faltando Participante ' + (i + 1) + ').';
+            erroDesempate.classList.add('visivel');
+            var inputs = inputsParticipantes.querySelectorAll('input');
+            if (inputs[i]) inputs[i].focus();
+            return null;
+          }
+          lista.push(nm);
+        }
+        erroDesempate.classList.remove('visivel');
+        return lista;
+      }
+
+      function limparTimersContagem() {
+        if (timerContagemCtrl) { clearInterval(timerContagemCtrl); timerContagemCtrl = null; }
+        if (timerRevealCtrl) { clearTimeout(timerRevealCtrl); timerRevealCtrl = null; }
+        contagemRestante = 0;
+      }
+
+      document.getElementById('btnPrepararDesempate').addEventListener('click', function () {
+        audio.desbloquear();
+        var nomes = coletarNomesValidados();
+        if (!nomes) return;
+        limparTimersContagem();
+        var participantes = nomes.map(function (nome) { return { nome: nome, numero: null }; });
+        sync.salvarDesempate({
+          ativo: true,
+          status: 'aguardando',
+          participantes: participantes,
+          contagemSegundos: 5,
+          rodadaId: Date.now(),
+          vencedorIndex: -1,
+          iniciadoEm: 0
+        });
+      });
+
+      document.getElementById('btnIniciarContagem').addEventListener('click', function () {
+        audio.desbloquear();
+        var nomes = coletarNomesValidados();
+        if (!nomes) return;
+        limparTimersContagem();
+
+        // Fisher-Yates para garantir números ÚNICOS (1 a 75, sem empate!)
+        var baralho = [];
+        for (var n = 1; n <= 75; n++) baralho.push(n);
+        for (var i = baralho.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = baralho[i];
+          baralho[i] = baralho[j];
+          baralho[j] = tmp;
+        }
+
+        var vencedorIdx = 0;
+        var maiorNum = -1;
+        var participantes = nomes.map(function (nome, idx) {
+          var num = baralho[idx];
+          if (num > maiorNum) {
+            maiorNum = num;
+            vencedorIdx = idx;
+          }
+          return { nome: nome, numero: num };
+        });
+
+        var rodadaId = Date.now();
+        contagemRestante = 5;
+
+        sync.salvarDesempate({
+          ativo: true,
+          status: 'contando',
+          participantes: participantes,
+          contagemSegundos: 5,
+          rodadaId: rodadaId,
+          vencedorIndex: vencedorIdx,
+          iniciadoEm: rodadaId
+        });
+
+        timerContagemCtrl = setInterval(function () {
+          contagemRestante--;
+          if (contagemRestante > 0) {
+            audio.pulsoContagem(contagemRestante);
+            renderizarStatusDesempate();
+          } else {
+            clearInterval(timerContagemCtrl);
+            timerContagemCtrl = null;
+          }
+        }, 1000);
+
+        timerRevealCtrl = setTimeout(function () {
+          if (desempateAtual && desempateAtual.rodadaId === rodadaId) {
+            sync.atualizarDesempate({ status: 'revelado' });
+            audio.fanfarraVencedor();
+          }
+        }, 5150);
+      });
+
+      function voltarAoBingoNormal() {
+        limparTimersContagem();
+        sync.salvarDesempate({
+          ativo: false,
+          status: 'idle',
+          participantes: [],
+          contagemSegundos: 5,
+          rodadaId: Date.now(),
+          vencedorIndex: -1,
+          iniciadoEm: 0
+        });
+        modalDesempate.classList.remove('aberto');
+      }
+
+      document.getElementById('btnVoltarBingo').addEventListener('click', voltarAoBingoNormal);
+      document.getElementById('btnBannerVoltar').addEventListener('click', voltarAoBingoNormal);
+
+      // Fecha modais com Esc
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+          modalTrava.classList.remove('aberto');
+          modalReset.classList.remove('aberto');
+          modalDesempate.classList.remove('aberto');
+        }
+      });
+
+      renderizarTudo();
+    })();
+  </script>
+</body>
+</html>
