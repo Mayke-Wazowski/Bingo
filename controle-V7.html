@@ -612,6 +612,70 @@
     html[data-device="tablet"][data-layout="split"] main > .panel:first-child .manual-box { grid-area: manual; }
     html[data-device="tablet"][data-layout="split"] main > .panel:first-child .sync-bar { grid-area: sync; }
     html[data-device="tablet"][data-layout="split"] .history-grid { grid-template-columns: 1fr; }
+
+    /* ===== V7 TEMA CASSINO (minimalista): verde feltro, ouro fino, serifa ===== */
+    :root {
+      --bg: #050806; --panel: #0b1210; --panel-2: #0f1a16; --card: #0b1210; --card-2: #0f1a16;
+      --border: rgba(212, 175, 55, 0.24); --text: #f3ead3; --muted: #9aa08f;
+      --gold: #d4af37; --green: #1f8a5b; --red: #9f1d2c; --blue: #1f4e8c; --amber: #d4af37;
+      --serif: Georgia, "Times New Roman", "Noto Serif", serif;
+      --ivory: #f3ead3;
+    }
+    html[data-device] body, html body {
+      background: radial-gradient(1100px 650px at 50% -8%, #0f3d2c 0%, #08160f 48%, #040605 100%) fixed;
+      color: var(--text);
+    }
+    html[data-device] header {
+      background: transparent; border-bottom: 1px solid var(--border); box-shadow: none; backdrop-filter: none;
+    }
+    html[data-device] h1, html[data-device] .title, html[data-device] .brand {
+      font-family: var(--serif); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold);
+    }
+    html[data-device] .ver, html[data-device] .badge-ver {
+      background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: 3px; letter-spacing: 0.1em;
+    }
+    html[data-device] .hdr-btn, html[data-device] select.hdr-btn {
+      background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--ivory);
+      text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: 600;
+    }
+    html[data-device] .hdr-btn:hover { border-color: var(--gold); color: var(--gold); }
+    html[data-device] .pill {
+      background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--ivory);
+      letter-spacing: 0.06em; font-weight: 600;
+    }
+    html[data-device] .pill.warn { border-color: #c2410c; color: #fed7aa; background: rgba(124, 45, 18, 0.35); }
+    html[data-device] .dev-toast { border-radius: 3px; background: #07130e; border-color: var(--gold); color: var(--gold); letter-spacing: 0.04em; }
+    html[data-device] .panel, html[data-device] .card, html[data-device] .ball-panel, html[data-device] .board-panel {
+      background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 6px; box-shadow: none;
+    }
+
+    html[data-device] .panel-title h2 { font-family: var(--serif); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; font-size: 0.95rem; color: var(--ivory); }
+    html[data-device] .mode-badge { background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: 3px; letter-spacing: 0.12em; }
+    html[data-device] .draw-box, html[data-device] .history-box, html[data-device] .manual-box, html[data-device] .sync-bar {
+      background: rgba(0, 0, 0, 0.30); border: 1px solid var(--border); border-radius: 6px; box-shadow: none;
+    }
+    html[data-device] .draw-status, html[data-device] .remaining, html[data-device] .history-head { color: var(--muted); letter-spacing: 0.06em; }
+    html[data-device] .preview-ball { border: 2px solid var(--gold); box-shadow: 0 0 0 5px rgba(212, 175, 55, 0.07), 0 14px 30px rgba(0, 0, 0, 0.55); }
+    html[data-device] .preview-ball .inner { background: var(--ivory); box-shadow: none; }
+    html[data-device] .preview-ball .letter, html[data-device] .preview-ball .num { font-family: var(--serif); font-weight: 700; }
+    html[data-device] button.act { border-radius: 3px; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.82rem; font-weight: 700; box-shadow: none; }
+    html[data-device] .btn-draw { background: var(--gold); color: #0b0f0d; }
+    html[data-device] .btn-send { background: #12583f; color: var(--ivory); border: 1px solid rgba(212, 175, 55, 0.45); }
+    html[data-device] .btn-undo, html[data-device] .btn-ghost { background: transparent; color: var(--ivory); border: 1px solid var(--border); }
+    html[data-device] .btn-reset { background: transparent; color: #e8aab1; border: 1px solid #9f1d2c; }
+    html[data-device] .tab-btn { background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.74rem; }
+    html[data-device] .tab-btn.active { background: rgba(212, 175, 55, 0.10); border-color: var(--gold); color: var(--gold); }
+    html[data-device] .row-letter { border-radius: 3px; font-family: var(--serif); box-shadow: none; }
+    html[data-device] .cell { border-radius: 3px; background: transparent; border: 1px solid rgba(212, 175, 55, 0.16); color: rgba(243, 234, 211, 0.40); font-family: var(--serif); font-weight: 600; box-shadow: none; }
+    html[data-device] .cell.called { color: var(--ivory); border-color: rgba(212, 175, 55, 0.5); }
+    html[data-device] .cell.current { outline: 2px solid var(--gold); outline-offset: 1px; box-shadow: none; }
+    html[data-device] input, html[data-device] textarea { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border); border-radius: 3px; color: var(--ivory); }
+    html[data-device] .hist-dot { box-shadow: none; border: 1px dashed rgba(243, 234, 211, 0.55); font-family: var(--serif); }
+    html[data-device] .modal, html[data-device] .modal-card { background: #0b1210; border: 1px solid var(--gold); border-radius: 6px; }
+    html[data-device] .tip, html[data-device] .hist-item { background: rgba(0, 0, 0, 0.30); border: 1px solid var(--border); border-radius: 4px; color: var(--muted); }
+    html[data-device] .hist-val { font-family: var(--serif); letter-spacing: 0.04em; }
+    html[data-device] .sync-bar button { background: transparent; border: 1px solid var(--border); color: var(--ivory); border-radius: 3px; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.68rem; }
+    html[data-layout="stack"]:not([data-device="pc"])[data-device] .btn-main { background: rgba(6, 12, 9, 0.97); border-top-color: rgba(212, 175, 55, 0.3); border-radius: 6px 6px 0 0; }
   </style>
 </head>
 <body>

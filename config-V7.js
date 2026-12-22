@@ -42,12 +42,13 @@
   const MAX_APPLIED_OPS = 80;
   const BROADCAST_CHANNEL_NAME = "bingo75_sync_V7";
 
+  // V7: paleta cassino (tons de joia, mais sóbrios)
   const BINGO_PALETTE = {
-    B: { letter: "B", min: 1, max: 15, hex: "#2563eb", light: "#60a5fa", dark: "#1e3a8a", rgb: "37, 99, 235" },
-    I: { letter: "I", min: 16, max: 30, hex: "#dc2626", light: "#f87171", dark: "#7f1d1d", rgb: "220, 38, 38" },
-    N: { letter: "N", min: 31, max: 45, hex: "#16a34a", light: "#4ade80", dark: "#14532d", rgb: "22, 163, 74" },
-    G: { letter: "G", min: 46, max: 60, hex: "#d97706", light: "#fbbf24", dark: "#78350f", rgb: "217, 119, 6" },
-    O: { letter: "O", min: 61, max: 75, hex: "#9333ea", light: "#c084fc", dark: "#581c87", rgb: "147, 51, 234" }
+    B: { letter: "B", min: 1, max: 15, hex: "#9f1d2c", light: "#b8323f", dark: "#5e1019", rgb: "159, 29, 44" },
+    I: { letter: "I", min: 16, max: 30, hex: "#1f4e8c", light: "#2f68ae", dark: "#102b4f", rgb: "31, 78, 140" },
+    N: { letter: "N", min: 31, max: 45, hex: "#0f7a52", light: "#17936a", dark: "#07442d", rgb: "15, 122, 82" },
+    G: { letter: "G", min: 46, max: 60, hex: "#b8892a", light: "#d4af37", dark: "#6d4f10", rgb: "184, 137, 42" },
+    O: { letter: "O", min: 61, max: 75, hex: "#6b3a8f", light: "#8450ab", dark: "#3b1f52", rgb: "107, 58, 143" }
   };
 
   const LETTERS = ["B", "I", "N", "G", "O"];

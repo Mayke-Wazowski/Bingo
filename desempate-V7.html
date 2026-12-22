@@ -195,6 +195,46 @@
     html[data-device="phone"] .names-grid { grid-template-columns: 1fr 1fr; }
     html[data-device="tablet"] .btn { min-height: 52px; }
     html[data-device="phone"] .hdr-btn.opt { display: none; }
+
+    /* ===== V7 TEMA CASSINO (minimalista): verde feltro, ouro fino, serifa ===== */
+    :root {
+      --bg: #050806; --panel: #0b1210; --panel-2: #0f1a16; --card: #0b1210; --card-2: #0f1a16;
+      --border: rgba(212, 175, 55, 0.24); --text: #f3ead3; --muted: #9aa08f;
+      --gold: #d4af37; --green: #1f8a5b; --red: #9f1d2c; --blue: #1f4e8c; --amber: #d4af37;
+      --serif: Georgia, "Times New Roman", "Noto Serif", serif;
+      --ivory: #f3ead3;
+    }
+    html[data-device] body, html body {
+      background: radial-gradient(1100px 650px at 50% -8%, #0f3d2c 0%, #08160f 48%, #040605 100%) fixed;
+      color: var(--text);
+    }
+    html[data-device] header {
+      background: transparent; border-bottom: 1px solid var(--border); box-shadow: none; backdrop-filter: none;
+    }
+    html[data-device] h1, html[data-device] .title, html[data-device] .brand {
+      font-family: var(--serif); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold);
+    }
+    html[data-device] .ver, html[data-device] .badge-ver {
+      background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: 3px; letter-spacing: 0.1em;
+    }
+    html[data-device] .hdr-btn, html[data-device] select.hdr-btn {
+      background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--ivory);
+      text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: 600;
+    }
+    html[data-device] .hdr-btn:hover { border-color: var(--gold); color: var(--gold); }
+    html[data-device] .pill {
+      background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--ivory);
+      letter-spacing: 0.06em; font-weight: 600;
+    }
+    html[data-device] .pill.warn { border-color: #c2410c; color: #fed7aa; background: rgba(124, 45, 18, 0.35); }
+    html[data-device] .dev-toast { border-radius: 3px; background: #07130e; border-color: var(--gold); color: var(--gold); letter-spacing: 0.04em; }
+    html[data-device] .panel, html[data-device] .card, html[data-device] .ball-panel, html[data-device] .board-panel {
+      background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 6px; box-shadow: none;
+    }
+
+    html[data-device] .stone { border: 1.5px dashed rgba(243, 234, 211, 0.6); font-family: var(--serif); box-shadow: none; }
+    html[data-device] .btn { border-radius: 3px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; box-shadow: none; }
+    html[data-device] .countdown, html[data-device] .winner { font-family: var(--serif); }
   </style>
 </head>
 <body>

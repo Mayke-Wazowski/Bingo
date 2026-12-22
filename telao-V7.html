@@ -507,6 +507,61 @@
     html[data-device="projector"] .board-grid { gap: clamp(8px, 1.4vh, 16px); }
     html[data-device="projector"] .ball-label, html[data-device="projector"] .recent-title { color: #cbd5e1; }
     html[data-device="projector"] .giant-ball { border-width: 8px; }
+
+    /* ===== V7 TEMA CASSINO (minimalista): verde feltro, ouro fino, serifa ===== */
+    :root {
+      --bg: #050806; --panel: #0b1210; --panel-2: #0f1a16; --card: #0b1210; --card-2: #0f1a16;
+      --border: rgba(212, 175, 55, 0.24); --text: #f3ead3; --muted: #9aa08f;
+      --gold: #d4af37; --green: #1f8a5b; --red: #9f1d2c; --blue: #1f4e8c; --amber: #d4af37;
+      --serif: Georgia, "Times New Roman", "Noto Serif", serif;
+      --ivory: #f3ead3;
+    }
+    html[data-device] body, html body {
+      background: radial-gradient(1100px 650px at 50% -8%, #0f3d2c 0%, #08160f 48%, #040605 100%) fixed;
+      color: var(--text);
+    }
+    html[data-device] header {
+      background: transparent; border-bottom: 1px solid var(--border); box-shadow: none; backdrop-filter: none;
+    }
+    html[data-device] h1, html[data-device] .title, html[data-device] .brand {
+      font-family: var(--serif); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold);
+    }
+    html[data-device] .ver, html[data-device] .badge-ver {
+      background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: 3px; letter-spacing: 0.1em;
+    }
+    html[data-device] .hdr-btn, html[data-device] select.hdr-btn {
+      background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--ivory);
+      text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: 600;
+    }
+    html[data-device] .hdr-btn:hover { border-color: var(--gold); color: var(--gold); }
+    html[data-device] .pill {
+      background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--ivory);
+      letter-spacing: 0.06em; font-weight: 600;
+    }
+    html[data-device] .pill.warn { border-color: #c2410c; color: #fed7aa; background: rgba(124, 45, 18, 0.35); }
+    html[data-device] .dev-toast { border-radius: 3px; background: #07130e; border-color: var(--gold); color: var(--gold); letter-spacing: 0.04em; }
+    html[data-device] .panel, html[data-device] .card, html[data-device] .ball-panel, html[data-device] .board-panel {
+      background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 6px; box-shadow: none;
+    }
+
+    html[data-device] .ball-label, html[data-device] .recent-title { color: var(--gold); letter-spacing: 0.34em; font-weight: 600; }
+    html[data-device] .giant-ball { border: 2px solid var(--gold); box-shadow: 0 0 0 7px rgba(212, 175, 55, 0.07), 0 22px 50px rgba(0, 0, 0, 0.65); }
+    html[data-device] .giant-ball::after { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 2px dashed rgba(243, 234, 211, 0.55); pointer-events: none; }
+    html[data-device] .giant-inner { background: var(--ivory); box-shadow: none; }
+    html[data-device] .giant-letter, html[data-device] .giant-num { font-family: var(--serif); font-weight: 700; }
+    html[data-device] .giant-num { color: #0b0f0d; }
+    html[data-device] .recent-box { border-top: 1px solid var(--border); }
+    html[data-device] .recent-ball { border: 1.5px dashed rgba(243, 234, 211, 0.6); font-family: var(--serif); box-shadow: none; }
+    html[data-device] .b-head { border-radius: 3px; font-family: var(--serif); box-shadow: none; letter-spacing: 0.04em; }
+    html[data-device] .b-cell { border-radius: 3px; background: transparent; border: 1px solid rgba(212, 175, 55, 0.15); color: rgba(243, 234, 211, 0.26); font-family: var(--serif); font-weight: 600; box-shadow: none; }
+    html[data-device] .b-cell.lit { background: rgb(var(--cell-rgb, 31, 138, 91)) !important; color: var(--ivory); border-color: rgba(212, 175, 55, 0.55); box-shadow: none; }
+    html[data-device] .b-cell.current { border: 2px solid var(--gold); transform: scale(1.07); animation: pulseSoft 1.6s ease-in-out infinite; }
+    @keyframes pulseSoft { 0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55); } 50% { box-shadow: 0 0 0 7px rgba(212, 175, 55, 0); } }
+    html[data-device] .audio-hint { background: #07130e; border: 1px solid var(--gold); color: var(--gold); border-radius: 3px; }
+    /* projetor: continua com alto contraste dentro do tema */
+    html[data-device="projector"] body { background: #000; }
+    html[data-device="projector"] .b-cell { color: rgba(243, 234, 211, 0.62); border-color: rgba(212, 175, 55, 0.5); }
+    html[data-device="projector"] .ball-panel, html[data-device="projector"] .board-panel { background: #030504; border-color: rgba(212, 175, 55, 0.5); }
   </style>
 </head>
 <body>
