@@ -22,3 +22,11 @@ Se errar: menu **Layout** no cabeçalho, tecla **L**, ou `?layout=tv|projetor|ta
 
 ## Testar V6 e V7 juntos
 Mesma pasta/origem: o Service Worker é compartilhado (o último aberto assume), mas os caches de cada versão são preservados. Para teste limpo, use pastas separadas.
+
+---
+## Atualização final (desempate seguro + offline reforçado)
+- **Pop-up ao sair do desempate:** "Voltar ao Bingo?" (Ficar no desempate / Voltar ao Bingo). Vale no controle e na tela dedicada. Esc ou toque fora cancela.
+- **Pop-up ao entrar:** "Abrir desempate no telão?" evita troca acidental do telão ao vivo.
+- **Saída sempre liberada:** funciona antes, durante e depois da contagem, e mesmo com bola pendente (a bola continua pendente e pode ser enviada depois).
+- **Corrigido:** sair no meio da contagem fazia o telão ser puxado de volta ao desempate cerca de 5 s depois. Agora, ao voltar ao bingo (ou enviar uma bola), o desempate é encerrado de vez.
+- **Sem Internet:** a página abre na hora; bolas ficam salvas no aparelho (controle e telão) e sincronizam sozinhas quando a conexão volta, sem perder nada.
